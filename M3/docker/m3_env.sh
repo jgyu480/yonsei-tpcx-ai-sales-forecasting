@@ -22,11 +22,17 @@ _m3one() {   # _m3one <run_id> <run.py 인자...>
   return "$rc"
 }
 
+m3one() {    # m3one <SF> <executors> <반복> <모드>   한 모드만 (m3_queue.sh가 이어서 돌릴 때 사용)
+  local SF=$1 EX=$2 REP=$3 M=$4
+  _m3one "m3_sf${SF}_yarn_e${EX}c3m4g_r${REP}_${M}" --data-dir "hdfs://namenode:9000/tpcxai/sf$SF" --sf "$SF" \
+    --master yarn --executors "$EX" --executor-cores 3 --executor-memory 4g --driver-memory 3g \
+    --shuffle-partitions "$PART" --model-python "$KIT" --mode "$M"
+}
+
 m3run() {    # m3run <SF> <executors> <반복> <먼저 돌릴 모드: separate|shared>
   local SF=$1 EX=$2 REP=$3 FIRST=$4 ORDER M
-  local C="--data-dir hdfs://namenode:9000/tpcxai/sf$SF --sf $SF --master yarn --executors $EX --executor-cores 3 --executor-memory 4g --driver-memory 3g --shuffle-partitions $PART --model-python $KIT"
   [ "$FIRST" = shared ] && ORDER="shared separate" || ORDER="separate shared"
-  for M in $ORDER; do _m3one "m3_sf${SF}_yarn_e${EX}c3m4g_r${REP}_${M}" $C --mode "$M" || return 1; done
+  for M in $ORDER; do m3one "$SF" "$EX" "$REP" "$M" || return 1; done
 }
 
 m3local() {  # m3local <SF> <반복> <먼저 돌릴 모드>   (선택 묶음 C)
