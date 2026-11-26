@@ -40,6 +40,13 @@ fits() {   # fits <분>: STOP_AT 전에 끝나는가
   [ "$end" -lt "$now" ] && end=$((end + 86400))
   [ $((now + $1 * 60)) -le "$end" ]
 }
+on_ac() { pmset -g batt | grep -q "AC Power"; }
+wait_ac() {    # 5.7절: 전원 연결. 배터리면 실행을 시작하지 않고 연결될 때까지 기다린다
+  on_ac && return 0
+  log "배터리 전원($(pmset -g batt | grep -o '[0-9]*%')) → 전원 어댑터 연결까지 대기"
+  until on_ac; do sleep 30; done
+  log "전원 연결됨 → 계속"
+}
 commit() {
   (cd "$REPO" && git add M3/results/ && git diff --cached --quiet) && return 0
   (cd "$REPO" && git commit -q -m "M3: axis-2 $1
@@ -77,6 +84,7 @@ run_mode() {   # run_mode <SF> <REP> <모드>  → 0 성공/이미 완료, 1 실
   if [ -e "$RUNS/$ID" ]; then log "!!! $ID 폴더가 있는데 metrics.json 없음 = 실패한 실행. 반복 번호를 바꿔 다시(5.7절). 멈춤"; return 1; fi
   fits "$(est "$SF")" || { log "STOP_AT=$STOP_AT 전에 $ID(약 $(est "$SF")분)가 안 끝남. 멈춤"; return 2; }
   [ -n "${DRY:-}" ] && { log "(DRY) 실행 예정: $ID"; return 0; }
+  wait_ac
   log "시작: $ID"
   caffeinate -dims docker compose exec -T client bash -c "source /m3/docker/m3_env.sh >/dev/null && m3one $SF 2 $REP $M" \
     > "$RUNS/queue_last.out" 2>&1
@@ -84,6 +92,7 @@ run_mode() {   # run_mode <SF> <REP> <모드>  → 0 성공/이미 완료, 1 실
   (cd "$M3" && python3 analysis/record_run.py "$ID") | tee -a "$RUNS/queue.log"
   commit "$ID"
   if [ $rc -ne 0 ] || ! done_run "$ID"; then log "!!! $ID 실패 (exit $rc). 로그: runs/$ID.log. 멈춤"; return 1; fi
+  on_ac || log "주의: $ID 끝날 때 배터리 전원이었음. 실행 중 전원이 빠졌다면 성능 비교에서 제외 검토"
   grep -q "^$ID,.*,yes,0,2,yes," "$M3/results/axis2_runs.csv" ||
     log "주의: $ID 가 timing_eligible=no (checks 실패 또는 executor 교체). 계속 진행, 분석에서 제외"
   return 0
@@ -100,6 +109,7 @@ for step in "${QUEUE[@]}"; do
         log "건너뜀(적재됨): sf$2"; continue; fi
       [ -n "${DRY:-}" ] && { log "(DRY) 적재 예정: sf$2"; continue; }
       fits 20 || { log "STOP_AT 전에 sf$2 적재·워밍업이 안 끝남. 멈춤"; exit 0; }
+      wait_ac
       log "적재: sf$2"
       caffeinate -dims docker compose exec -T client /m3/docker/m3_load.sh "$2" > "$RUNS/load_sf$2.log" 2>&1 ||
         { log "!!! sf$2 적재 실패. 로그: runs/load_sf$2.log. 멈춤"; exit 1; }
@@ -108,6 +118,7 @@ for step in "${QUEUE[@]}"; do
       if done_run "m3_sf$2_warmup"; then log "건너뜀(워밍업 완료): sf$2"; continue; fi
       [ -e "$RUNS/m3_sf$2_warmup" ] && { log "!!! m3_sf$2_warmup 실패 흔적. 폴더를 확인하고 지운 뒤 다시. 멈춤"; exit 1; }
       [ -n "${DRY:-}" ] && { log "(DRY) 워밍업 예정: sf$2"; continue; }
+      wait_ac
       log "워밍업: sf$2"
       caffeinate -dims docker compose exec -T client bash -c "source /m3/docker/m3_env.sh >/dev/null && m3warm $2" \
         > "$RUNS/queue_last.out" 2>&1 || { log "!!! sf$2 워밍업 실패. 로그: runs/m3_sf$2_warmup.log. 멈춤"; exit 1; }
