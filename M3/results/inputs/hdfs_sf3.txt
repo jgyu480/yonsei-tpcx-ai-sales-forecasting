@@ -1,0 +1,16 @@
+2026-11-26 02:36:28
+57554719    115109438   /tpcxai/sf3/scoring/lineitem.csv
+19443074    38886148    /tpcxai/sf3/scoring/order.csv
+4932962     9865924     /tpcxai/sf3/scoring/order_labels.csv
+33201       66402       /tpcxai/sf3/scoring/product.csv
+16826       33652       /tpcxai/sf3/scoring/store_dept.csv
+1962775     3925550     /tpcxai/sf3/scoring/store_dept_labels.csv
+103325202   206650404   /tpcxai/sf3/serving/lineitem.csv
+34242781    68485562    /tpcxai/sf3/serving/order.csv
+59128       118256      /tpcxai/sf3/serving/product.csv
+18409       36818       /tpcxai/sf3/serving/store_dept.csv
+1089225312  2178450624  /tpcxai/sf3/training/lineitem.csv
+384730573   769461146   /tpcxai/sf3/training/order.csv
+58384       116768      /tpcxai/sf3/training/product.csv
+15953       31906       /tpcxai/sf3/training/store_dept.csv
+1.6 G  3.2 G  /tpcxai/sf3

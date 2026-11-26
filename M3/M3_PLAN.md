@@ -11,6 +11,8 @@ M1·M2 보고서, 저장소 `M2/`(커밋 2239421)의 README·`run.py`·`docker/*
 | 데이터 전송 | **완료 (11/26).** Mac `M3/m3data/`에 압축본·sha256 복사(gitignore). 5.0절: 압축본 sha256 3/3 OK, 풀린 파일 SF3·SF9·SF10 각 14/14 OK, SF1은 `M2/data/sf1`에서 복사(크기 0.9/1.6/2.8/4.4GB). 압축본은 아직 지우지 않음. SF1 md5 확인은 5.1절 |
 | 1번 축: 자원 확장 | **완료** (성윤, MacBook Air M5 16GB, SF1, 브랜치 `m3-sy`의 `M3/resource_scaling/`). 요약 1절, 참고할 것 10절 |
 | 2번 축: 데이터 확장 | **이 문서의 측정 대상.** Mac에서 SF1·3·9·10 × separate/shared × 3회 (5절) |
+| 2번 축 진행 (11/26 11:42) | 완료: `m3warm 1`, **묶음 A r1**(separate·shared, 점수 M2와 같음), `m3_load.sh 3`·`m3warm 3`. 남음: A r2·r3, D3, D9, D10. 기록은 `results/axis2_runs.csv`([analysis/record_run.py](analysis/record_run.py)) |
+| 실측 시간 (이 Mac) | 실행 1회 약 23분(SF1), 그중 UC08 학습 약 15분(CPU 제약, 메모리 3.9GB). 계획 추정보다 약 3배 → 남은 측정 약 24시간 추정 (11/26 보고) |
 
 Mac에서 처음 열었다면: **5.0 → 5.1 → 5.4 묶음 순서**로 진행한다.
 
