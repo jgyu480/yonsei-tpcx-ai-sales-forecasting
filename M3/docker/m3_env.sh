@@ -45,7 +45,8 @@ m3warm() {   # m3warm <SF>   clean 테이블 적재만(분석 제외). m3_load.s
 
 m3check() {  # m3check <run_id>   검증 실패 수와 executor 추가 수(2개 설정에서 2 초과 = 교체, 5.6절)
   local ID=$1 D="$M3RUNS/$1" n=0 f
-  for f in "$D"/spark-events/*; do
+  # Spark 4 이벤트 로그는 spark-events/eventlog_v2_<app>/events_*.zstd (하위 폴더). appstatus_* 는 빈 표시 파일
+  for f in $(find "$D/spark-events" -type f -name 'events_*' 2>/dev/null) $(find "$D/spark-events" -maxdepth 1 -type f 2>/dev/null); do
     [ -e "$f" ] || continue
     case "$f" in
       *.zstd|*.zst) if command -v zstd >/dev/null; then n=$((n + $(zstd -dc "$f" | grep -c '"Event":"SparkListenerExecutorAdded"')));
