@@ -1,1 +1,12 @@
 run_id,reason
+m3_sf1_yarn_e2c3m4g_r1_separate,"protocol v1 discarded: no cooldown, fanless MacBook Air thermal throttling (same CPU use, up to 2x time)"
+m3_sf1_yarn_e2c3m4g_r1_shared,"protocol v1 discarded: no cooldown, fanless MacBook Air thermal throttling (same CPU use, up to 2x time)"
+m3_sf1_yarn_e2c3m4g_r2_separate,"protocol v1 discarded: no cooldown, fanless MacBook Air thermal throttling (same CPU use, up to 2x time)"
+m3_sf1_yarn_e2c3m4g_r2_shared,"protocol v1 discarded: no cooldown, fanless MacBook Air thermal throttling (same CPU use, up to 2x time)"
+m3_sf1_yarn_e2c3m4g_r3_separate,"protocol v1 discarded: no cooldown, fanless MacBook Air thermal throttling (same CPU use, up to 2x time)"
+m3_sf1_yarn_e2c3m4g_r3_shared,"protocol v1 discarded: no cooldown, fanless MacBook Air thermal throttling (same CPU use, up to 2x time)"
+m3_sf3_yarn_e2c3m4g_r1_separate,"protocol v1 discarded: no cooldown, fanless MacBook Air thermal throttling (same CPU use, up to 2x time)"
+m3_sf3_yarn_e2c3m4g_r1_shared,"protocol v1 discarded: no cooldown, fanless MacBook Air thermal throttling (same CPU use, up to 2x time)"
+m3_sf3_yarn_e2c3m4g_r2_separate,"protocol v1 discarded: no cooldown, fanless MacBook Air thermal throttling (same CPU use, up to 2x time)"
+m3_sf3_yarn_e2c3m4g_r2_shared,"protocol v1 discarded: no cooldown, fanless MacBook Air thermal throttling (same CPU use, up to 2x time)"
+m3_sf3_yarn_e2c3m4g_r2_separate,stopped at 19:16 when the protocol was changed (YARN app killed)

@@ -6,7 +6,11 @@
 # 규칙(M3_PLAN.md 5.4·5.7절): 한 번에 하나, 회차마다 순서 교대, 실패하면 그 자리에서 멈춤(같은 이름 재실행 금지).
 # 실행마다: analysis/record_run.py 로 results/ 기록 → git commit (push 하지 않음).
 # 측정하는 동안 docker stats 를 runs/docker_stats.csv 에 기록하고(5.3절), caffeinate 로 잠자기를 막는다.
+# 프로토콜 v2 (11/26 19:20): 팬 없는 MacBook Air M2의 발열 스로틀링으로 연속 실행 시 같은 설정이 2배까지 느려졌다
+#   (컨테이너 CPU 사용량은 같고 시간만 늘어남 = 클럭 저하). 그래서 실행마다 COOLDOWN 초(기본 900) 동안 쉬고 시작한다.
+#   v1(r1~r3, 쿨다운 없음)은 시간 분석에서 제외하고, v2는 반복 번호 r11~r13을 쓴다(같은 이름 재실행 금지 규칙).
 set -uo pipefail
+COOLDOWN="${COOLDOWN:-900}"
 
 REPO="$(cd "$(dirname "$0")/../.." && pwd)"
 M3="$REPO/M3"; RUNS="$M3/runs"
@@ -14,22 +18,22 @@ export COMPOSE_FILE=docker-compose.yml:../M3/docker/compose.m3.yml
 cd "$REPO/M2"
 
 # 단계: "load <SF>" | "warm <SF>" | "run <SF> <REP> <모드1> <모드2>"
-# 묶음 A r2·r3 → D3 → D9 (11/26 결정: SF10은 시간이 남을 때 따로)
+# 묶음 A → D3 → D9, 프로토콜 v2 반복 r11~r13 (11/26 결정: SF10은 시간이 남을 때 따로)
 QUEUE=(
-  "run 1 1 separate shared"
-  "run 1 2 shared separate"
-  "run 1 3 separate shared"
+  "run 1 11 separate shared"
+  "run 1 12 shared separate"
+  "run 1 13 separate shared"
   "load 3" "warm 3"
-  "run 3 1 separate shared"
-  "run 3 2 shared separate"
-  "run 3 3 separate shared"
+  "run 3 11 separate shared"
+  "run 3 12 shared separate"
+  "run 3 13 separate shared"
   "load 9" "warm 9"
-  "run 9 1 separate shared"
-  "run 9 2 shared separate"
-  "run 9 3 separate shared"
+  "run 9 11 separate shared"
+  "run 9 12 shared separate"
+  "run 9 13 separate shared"
 )
-# 실행 1회 예상 분(이 Mac SF1 실측 23분 × 데이터 배율, 여유 포함). STOP_AT 판정용
-est() { case $1 in 1) echo 25;; 3) echo 42;; 9) echo 72;; 10) echo 115;; *) echo 120;; esac; }
+# 실행 1회 예상 분(쿨다운 포함, 이 Mac 실측 기준 여유 포함). STOP_AT 판정용
+est() { local m; case $1 in 1) m=20;; 3) m=35;; 9) m=75;; 10) m=115;; *) m=120;; esac; echo $((m + COOLDOWN / 60)); }
 
 log() { echo "[queue $(date '+%F %T')] $*" | tee -a "$RUNS/queue.log"; }
 cexec() { docker compose exec -T client "$@"; }
@@ -85,7 +89,10 @@ run_mode() {   # run_mode <SF> <REP> <모드>  → 0 성공/이미 완료, 1 실
   fits "$(est "$SF")" || { log "STOP_AT=$STOP_AT 전에 $ID(약 $(est "$SF")분)가 안 끝남. 멈춤"; return 2; }
   [ -n "${DRY:-}" ] && { log "(DRY) 실행 예정: $ID"; return 0; }
   wait_ac
-  log "시작: $ID"
+  log "쿨다운 ${COOLDOWN}초 (발열 스로틀링 방지, 프로토콜 v2)"
+  sleep "$COOLDOWN"
+  wait_ac
+  log "시작: $ID  [therm: $(pmset -g therm | grep -v '^Note' | tr '\n' ' ')]"
   caffeinate -dims docker compose exec -T client bash -c "source /m3/docker/m3_env.sh >/dev/null && m3one $SF 2 $REP $M" \
     > "$RUNS/queue_last.out" 2>&1
   local rc=$?

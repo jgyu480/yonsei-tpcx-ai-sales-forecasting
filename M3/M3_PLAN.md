@@ -11,11 +11,11 @@ M1·M2 보고서, 저장소 `M2/`(커밋 2239421)의 README·`run.py`·`docker/*
 | 데이터 전송 | **완료 (11/26).** Mac `M3/m3data/`에 압축본·sha256 복사(gitignore). 5.0절: 압축본 sha256 3/3 OK, 풀린 파일 SF3·SF9·SF10 각 14/14 OK, SF1은 `M2/data/sf1`에서 복사(크기 0.9/1.6/2.8/4.4GB). 압축본은 아직 지우지 않음. SF1 md5 확인은 5.1절 |
 | 1번 축: 자원 확장 | **완료** (성윤, MacBook Air M5 16GB, SF1, 브랜치 `m3-sy`의 `M3/resource_scaling/`). 요약 1절, 참고할 것 10절 |
 | 2번 축: 데이터 확장 | **이 문서의 측정 대상.** Mac에서 SF1·3·9·10 × separate/shared × 3회 (5절) |
-| 2번 축 진행 (11/26 11:42) | 완료: `m3warm 1`, **묶음 A r1**(separate·shared, 점수 M2와 같음), `m3_load.sh 3`·`m3warm 3`. 남음: A r2·r3, D3, D9, D10. 기록은 `results/axis2_runs.csv`([analysis/record_run.py](analysis/record_run.py)) |
+| 2번 축 진행 (11/26 19:20) | **프로토콜 v1(r1~r3) 시간 측정 전부 폐기.** 팬 없는 MacBook Air M2가 연속 실행 중 발열 스로틀링: 컨테이너 CPU 사용량은 같은데(약 600%) 같은 설정 시간이 2배까지 차이(SF3 1095~2324초, SF3 전처리가 SF1보다 빠른 실행도 있음). 점수는 모두 정상(SF1 4.0136/0.6934, SF3 3.5693/0.7176)이라 재현 확인에만 쓴다. 기록은 `results/axis2_runs.csv`·`results/excluded_runs.csv` |
 | 실측 시간 (이 Mac) | 실행 1회 약 23분(SF1), 그중 UC08 학습 약 15분(CPU 제약, 메모리 3.9GB). 계획 추정보다 약 3배 → 남은 측정 약 24시간 추정 (11/26 보고) |
 | 범위 (11/26 결정) | **A r2·r3 → D3 → D9** (약 12.5시간). SF1→3→9는 기간 고정·고객만 증가 계열이라 확장 질문에 충분. **SF10은 시간이 남으면 1세트만**(한계 확인용), 아니면 보고서에 제외 사유 기록 |
 | 제외한 실행 (11/26) | **SF1 r1 separate·shared**: 09:40~12:24 배터리 전원 + 배터리 저전력 모드(`lowpowermode 1`) → 35% 느림. **SF1 r3 shared**: 덮개 닫힘으로 Mac 잠자기 4회. 점수는 정상이라 재현 확인에만 쓴다. `record_run.py`가 `pmset -g log`로 잠자기·배터리를 실행마다 자동 판정(`excluded_reason`). r2 shared는 시작 직후 약 45초 DarkWake(덮개 닫힘)였지만 가장 빠른 실행이라 유지하고 주석으로 남김 |
-| 재측정 대기 | SF1 **r4(shared → separate), r5 shared** — 현재 큐(D3·D9)가 끝난 뒤 실행. 유효 SF1: separate r2·r3·r4, shared r2·r4·r5 |
+| 프로토콜 v2 (11/26 19:20~) | 실행마다 **쿨다운 900초** 후 시작(`m3_queue.sh` `COOLDOWN`), 시작 시 `pmset -g therm` 기록. 반복 번호 **r11~r13**(같은 이름 재실행 금지). 순서 A → D3 → D9. 실행 중 스로틀링은 남으므로 반복 간 편차로 확인하고 한계로 보고 |
 | 이어서 돌리기 | Mac 터미널: `M3/docker/m3_queue.sh` (`DRY=1`로 미리 보기, `STOP_AT=HH:MM`로 마감). 끝난 실행은 건너뛰고, 실행마다 `results/` 기록 + commit, 실패하면 멈춤. 진행: `tail -f M3/runs/queue.log` |
 
 Mac에서 처음 열었다면: **5.0 → 5.1 → 5.4 묶음 순서**로 진행한다.
