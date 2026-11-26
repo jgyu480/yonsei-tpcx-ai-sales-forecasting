@@ -1,0 +1,375 @@
+{
+  "run": {
+    "run_id": "m3_sf9_warmup",
+    "sf": "9",
+    "mode": "separate",
+    "master": "yarn",
+    "workers": 6,
+    "executors": 2,
+    "driver_memory": "3g",
+    "workloads": "uc03",
+    "splits": [
+      "train",
+      "serve",
+      "score"
+    ],
+    "spark_version": "4.0.5",
+    "pyspark_version": "4.0.5",
+    "python": "3.10.12",
+    "platform": "Linux-6.10.14-linuxkit-aarch64-with-glibc2.35",
+    "code_version": null,
+    "config": {
+      "train_dir": "hdfs://namenode:9000/tpcxai/sf9/training",
+      "serve_dir": "hdfs://namenode:9000/tpcxai/sf9/serving",
+      "score_dir": "hdfs://namenode:9000/tpcxai/sf9/scoring",
+      "sf": "9",
+      "mode": "separate",
+      "workloads": "uc03",
+      "workers": 6,
+      "driver_memory": "3g",
+      "shuffle_partitions": 24,
+      "sep": ",",
+      "reingest": true,
+      "split_join_timing": false,
+      "runs_dir": "/m3/runs",
+      "warehouse_dir": "hdfs://namenode:9000/user/hive/warehouse",
+      "metastore_dir": "/workspace/metastore_db",
+      "run_id": "m3_sf9_warmup",
+      "default_periods": 52,
+      "seasonal_periods": 52,
+      "fill_missing_weeks": false,
+      "exclude_trip_types": [
+        14
+      ],
+      "master": "yarn",
+      "executors": 2,
+      "executor_cores": 3,
+      "executor_memory": "4g",
+      "metastore_url": null,
+      "state_dir": "/workspace/state",
+      "xgb_estimators": 100,
+      "model_python": "/opt/kitenv/bin/python",
+      "seed": 42
+    },
+    "model_libraries": {
+      "python": "3.9.25",
+      "pandas": "1.5.2",
+      "numpy": "1.23.5",
+      "statsmodels": "0.12.2",
+      "xgboost": "1.7.3"
+    },
+    "started_at": "2026-11-26T16:16:53",
+    "train_date_range": [
+      "2010-01-04",
+      "2012-01-01"
+    ],
+    "serve_date_range": [
+      "2012-01-02",
+      "2013-12-29"
+    ],
+    "score_date_range": [
+      "2012-01-02",
+      "2013-12-29"
+    ],
+    "finished_at": "2026-11-26T16:21:03",
+    "total_seconds": 250.056,
+    "work_seconds": 142.85,
+    "phase_seconds": {
+      "train/load": 91.97,
+      "serve/load": 10.941,
+      "score/load": 5.512,
+      "train/preprocess": 23.452,
+      "train/train": 6.048,
+      "serve/predict": 2.376,
+      "score/predict": 2.285,
+      "score/score": 0.266
+    },
+    "checks_failed": 0
+  },
+  "stages": [
+    {
+      "stage": "ingest_train_order",
+      "pipeline": "train",
+      "phase": "load",
+      "kind": "work",
+      "rows_in": 15600000,
+      "rows_out": 15600000,
+      "cols_out": 4,
+      "seconds": 29.511
+    },
+    {
+      "stage": "ingest_train_lineitem",
+      "pipeline": "train",
+      "phase": "load",
+      "kind": "work",
+      "rows_in": 97680906,
+      "rows_out": 97680906,
+      "cols_out": 4,
+      "seconds": 61.48
+    },
+    {
+      "stage": "ingest_train_product",
+      "pipeline": "train",
+      "phase": "load",
+      "kind": "work",
+      "rows_in": 3000,
+      "rows_out": 3000,
+      "cols_out": 2,
+      "seconds": 0.979
+    },
+    {
+      "stage": "ingest_serve_order",
+      "pipeline": "serve",
+      "phase": "load",
+      "kind": "work",
+      "rows_in": 1560000,
+      "rows_out": 1560000,
+      "cols_out": 4,
+      "seconds": 3.239
+    },
+    {
+      "stage": "ingest_serve_lineitem",
+      "pipeline": "serve",
+      "phase": "load",
+      "kind": "work",
+      "rows_in": 9773645,
+      "rows_out": 9773645,
+      "cols_out": 4,
+      "seconds": 6.74
+    },
+    {
+      "stage": "ingest_serve_product",
+      "pipeline": "serve",
+      "phase": "load",
+      "kind": "work",
+      "rows_in": 3000,
+      "rows_out": 3000,
+      "cols_out": 2,
+      "seconds": 0.493
+    },
+    {
+      "stage": "ingest_serve_store_dept",
+      "pipeline": "serve",
+      "phase": "load",
+      "kind": "work",
+      "rows_in": 884,
+      "rows_out": 884,
+      "cols_out": 3,
+      "seconds": 0.469
+    },
+    {
+      "stage": "ingest_score_order",
+      "pipeline": "score",
+      "phase": "load",
+      "kind": "work",
+      "rows_in": 520000,
+      "rows_out": 520000,
+      "cols_out": 4,
+      "seconds": 1.669
+    },
+    {
+      "stage": "ingest_score_lineitem",
+      "pipeline": "score",
+      "phase": "load",
+      "kind": "work",
+      "rows_in": 3259283,
+      "rows_out": 3259283,
+      "cols_out": 4,
+      "seconds": 2.364
+    },
+    {
+      "stage": "ingest_score_product",
+      "pipeline": "score",
+      "phase": "load",
+      "kind": "work",
+      "rows_in": 1000,
+      "rows_out": 1000,
+      "cols_out": 2,
+      "seconds": 0.295
+    },
+    {
+      "stage": "ingest_score_store_dept",
+      "pipeline": "score",
+      "phase": "load",
+      "kind": "work",
+      "rows_in": 748,
+      "rows_out": 748,
+      "cols_out": 3,
+      "seconds": 0.344
+    },
+    {
+      "stage": "ingest_score_order_labels",
+      "pipeline": "score",
+      "phase": "load",
+      "kind": "work",
+      "rows_out": 520000,
+      "cols_out": 2,
+      "seconds": 0.545
+    },
+    {
+      "stage": "ingest_score_store_dept_labels",
+      "pipeline": "score",
+      "phase": "load",
+      "kind": "work",
+      "rows_out": 38896,
+      "cols_out": 4,
+      "seconds": 0.295
+    },
+    {
+      "stage": "check_join_train",
+      "pipeline": "train",
+      "phase": "check",
+      "kind": "check",
+      "seconds": 55.953
+    },
+    {
+      "stage": "uc03_aggregate_weekly",
+      "pipeline": "train",
+      "phase": "preprocess",
+      "kind": "work",
+      "rows_out": 63544,
+      "cols_out": 4,
+      "seconds": 23.452
+    },
+    {
+      "stage": "check_uc03_weekly",
+      "pipeline": "train",
+      "phase": "check",
+      "kind": "check",
+      "seconds": 46.076
+    },
+    {
+      "stage": "uc03_train",
+      "pipeline": "train",
+      "phase": "train",
+      "kind": "work",
+      "rows_out": 611,
+      "seconds": 6.048
+    },
+    {
+      "stage": "uc03_serve_predict",
+      "pipeline": "serve",
+      "phase": "predict",
+      "kind": "work",
+      "rows_out": 31772,
+      "cols_out": 4,
+      "seconds": 2.376
+    },
+    {
+      "stage": "uc03_score_predict",
+      "pipeline": "score",
+      "phase": "predict",
+      "kind": "work",
+      "rows_out": 26884,
+      "cols_out": 4,
+      "seconds": 2.285
+    },
+    {
+      "stage": "uc03_score",
+      "pipeline": "score",
+      "phase": "score",
+      "kind": "work",
+      "rows_out": 26884,
+      "seconds": 0.266
+    },
+    {
+      "stage": "check_outputs",
+      "pipeline": "serve",
+      "phase": "check",
+      "kind": "check",
+      "seconds": 0.023
+    }
+  ],
+  "shapes": [
+    {
+      "stage": "ingest_train_order",
+      "rows_out": 15600000,
+      "cols_out": 4
+    },
+    {
+      "stage": "ingest_train_lineitem",
+      "rows_out": 97680906,
+      "cols_out": 4
+    },
+    {
+      "stage": "ingest_train_product",
+      "rows_out": 3000,
+      "cols_out": 2
+    },
+    {
+      "stage": "ingest_serve_order",
+      "rows_out": 1560000,
+      "cols_out": 4
+    },
+    {
+      "stage": "ingest_serve_lineitem",
+      "rows_out": 9773645,
+      "cols_out": 4
+    },
+    {
+      "stage": "ingest_serve_product",
+      "rows_out": 3000,
+      "cols_out": 2
+    },
+    {
+      "stage": "ingest_serve_store_dept",
+      "rows_out": 884,
+      "cols_out": 3
+    },
+    {
+      "stage": "ingest_score_order",
+      "rows_out": 520000,
+      "cols_out": 4
+    },
+    {
+      "stage": "ingest_score_lineitem",
+      "rows_out": 3259283,
+      "cols_out": 4
+    },
+    {
+      "stage": "ingest_score_product",
+      "rows_out": 1000,
+      "cols_out": 2
+    },
+    {
+      "stage": "ingest_score_store_dept",
+      "rows_out": 748,
+      "cols_out": 3
+    },
+    {
+      "stage": "ingest_score_order_labels",
+      "rows_out": 520000,
+      "cols_out": 2
+    },
+    {
+      "stage": "ingest_score_store_dept_labels",
+      "rows_out": 38896,
+      "cols_out": 4
+    },
+    {
+      "stage": "uc03_aggregate_weekly",
+      "rows_out": 63544,
+      "cols_out": 4
+    },
+    {
+      "stage": "uc03_train",
+      "rows_out": 611,
+      "cols_out": null
+    },
+    {
+      "stage": "uc03_serve_predict",
+      "rows_out": 31772,
+      "cols_out": 4
+    },
+    {
+      "stage": "uc03_score_predict",
+      "rows_out": 26884,
+      "cols_out": 4
+    },
+    {
+      "stage": "uc03_score",
+      "rows_out": 26884,
+      "cols_out": null
+    }
+  ]
+}
