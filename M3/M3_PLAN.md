@@ -14,6 +14,8 @@ M1·M2 보고서, 저장소 `M2/`(커밋 2239421)의 README·`run.py`·`docker/*
 | 2번 축 진행 (11/26 11:42) | 완료: `m3warm 1`, **묶음 A r1**(separate·shared, 점수 M2와 같음), `m3_load.sh 3`·`m3warm 3`. 남음: A r2·r3, D3, D9, D10. 기록은 `results/axis2_runs.csv`([analysis/record_run.py](analysis/record_run.py)) |
 | 실측 시간 (이 Mac) | 실행 1회 약 23분(SF1), 그중 UC08 학습 약 15분(CPU 제약, 메모리 3.9GB). 계획 추정보다 약 3배 → 남은 측정 약 24시간 추정 (11/26 보고) |
 | 범위 (11/26 결정) | **A r2·r3 → D3 → D9** (약 12.5시간). SF1→3→9는 기간 고정·고객만 증가 계열이라 확장 질문에 충분. **SF10은 시간이 남으면 1세트만**(한계 확인용), 아니면 보고서에 제외 사유 기록 |
+| 제외한 실행 (11/26) | **SF1 r1 separate·shared**: 09:40~12:24 배터리 전원 + 배터리 저전력 모드(`lowpowermode 1`) → 35% 느림. **SF1 r3 shared**: 덮개 닫힘으로 Mac 잠자기 4회. 점수는 정상이라 재현 확인에만 쓴다. `record_run.py`가 `pmset -g log`로 잠자기·배터리를 실행마다 자동 판정(`excluded_reason`). r2 shared는 시작 직후 약 45초 DarkWake(덮개 닫힘)였지만 가장 빠른 실행이라 유지하고 주석으로 남김 |
+| 재측정 대기 | SF1 **r4(shared → separate), r5 shared** — 현재 큐(D3·D9)가 끝난 뒤 실행. 유효 SF1: separate r2·r3·r4, shared r2·r4·r5 |
 | 이어서 돌리기 | Mac 터미널: `M3/docker/m3_queue.sh` (`DRY=1`로 미리 보기, `STOP_AT=HH:MM`로 마감). 끝난 실행은 건너뛰고, 실행마다 `results/` 기록 + commit, 실패하면 멈춤. 진행: `tail -f M3/runs/queue.log` |
 
 Mac에서 처음 열었다면: **5.0 → 5.1 → 5.4 묶음 순서**로 진행한다.

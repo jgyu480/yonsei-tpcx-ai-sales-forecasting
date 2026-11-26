@@ -8,6 +8,7 @@
   3. results/axis2_runs.csv 에 한 줄 추가(같은 run_id가 있으면 갱신)
 """
 import csv
+import datetime as dt
 import json
 import re
 import shutil
@@ -19,9 +20,43 @@ M3 = Path(__file__).resolve().parent.parent
 RUNS, RES = M3 / "runs", M3 / "results"
 TABLE = RES / "axis2_runs.csv"
 COLS = ["run_id", "sf", "mode", "rep", "executors", "started_at", "finished_at", "exit_ok",
-        "checks_failed", "executors_added", "timing_eligible", "total_seconds", "work_seconds",
+        "checks_failed", "executors_added", "timing_eligible", "excluded_reason", "sleep_events", "battery", "total_seconds", "work_seconds",
         "load_s", "preprocess_s", "train_s", "predict_s", "score_s", "uc08_train_s",
         "uc03_msle", "uc08_accuracy", "scores"]
+EXCLUDED = RES / "excluded_runs.csv"   # run_id,reason : 손으로 판정한 제외(예: 배터리·저전력 모드)
+_PM = None
+
+
+def pm_events():
+    """pmset -g log → [(epoch, 'sleep'|'ac'|'batt')]. 'Entering Sleep/DarkWake' = Mac 잠자기(덮개 닫힘 포함)."""
+    global _PM
+    if _PM is None:
+        out = subprocess.run(["pmset", "-g", "log"], capture_output=True, text=True).stdout
+        _PM = []
+        for line in out.splitlines():
+            try:
+                t = dt.datetime.strptime(line[:25], "%Y-%m-%d %H:%M:%S %z").timestamp()
+            except ValueError:
+                continue
+            if re.search(r"Entering (Sleep|DarkWake) state", line):
+                _PM.append((t, "sleep"))
+            m = re.search(r"Using (AC|Batt|BATT)", line)
+            if m:
+                _PM.append((t, "ac" if m[1] == "AC" else "batt"))
+    return _PM
+
+
+def power_check(started_at, finished_at):
+    """실행 구간(UTC naive ISO)의 잠자기 횟수와 배터리 사용 여부(구간 직전 상태 포함)."""
+    s = dt.datetime.fromisoformat(started_at).replace(tzinfo=dt.timezone.utc).timestamp()
+    e = dt.datetime.fromisoformat(finished_at).replace(tzinfo=dt.timezone.utc).timestamp()
+    ev = pm_events()
+    sleeps = sum(1 for t, k in ev if s <= t <= e and k == "sleep")
+    before = [k for t, k in ev if t < s and k in ("ac", "batt")]
+    batt = (before[-1:] == ["batt"]) or any(k == "batt" for t, k in ev if s <= t <= e)
+    return sleeps, "yes" if batt else "no"
+
+
 NAME = re.compile(r"m3_sf(?P<sf>\d+)_yarn_e(?P<ex>\d+)c\d+m\d+g_r(?P<rep>\d+)_(?P<mode>separate|shared)$")
 
 
@@ -69,11 +104,27 @@ def record(run_id: str) -> dict:
         row["sf"] = row["sf"] or r.get("sf")
         row["uc08_train_s"] = round(sum(s["seconds"] for s in m["stages"]
                                         if s.get("stage", "").startswith("uc08") and s.get("phase") == "train"), 3)
+        row["sleep_events"], row["battery"] = power_check(r["started_at"], r["finished_at"])
     else:
         row["exit_ok"] = "no"
     exp = int(row["executors"] or 2)
-    row["timing_eligible"] = "yes" if (row["exit_ok"] == "yes" and row["checks_failed"] == 0
-                                       and isinstance(ex, int) and ex == exp) else "no"
+    reasons = []
+    if EXCLUDED.exists():
+        with open(EXCLUDED) as f:
+            reasons += [x["reason"] for x in csv.DictReader(f) if x["run_id"] == run_id]
+    if row["exit_ok"] != "yes":
+        reasons.append("failed")
+    elif row["checks_failed"] != 0:
+        reasons.append("checks failed")
+    if not (isinstance(ex, int) and ex == exp):
+        reasons.append(f"executors_added={ex} (교체)")
+    if row["sleep_events"]:
+        reasons.append(f"Mac sleep x{row['sleep_events']}")
+    if row["battery"] == "yes":
+        reasons.append("battery (low power mode)")
+    reasons = list(dict.fromkeys(reasons))
+    row["excluded_reason"] = "; ".join(reasons)
+    row["timing_eligible"] = "no" if reasons else "yes"
     return row
 
 
@@ -88,7 +139,7 @@ def main(ids):
         r = rows[i]
         print(f"{i}: exit_ok={r['exit_ok']} checks_failed={r['checks_failed']} executors_added={r['executors_added']} "
               f"total={r['total_seconds']} preprocess={r['preprocess_s']} uc08_train={r['uc08_train_s']} "
-              f"msle={r['uc03_msle']} acc={r['uc08_accuracy']} eligible={r['timing_eligible']}")
+              f"msle={r['uc03_msle']} acc={r['uc08_accuracy']} eligible={r['timing_eligible']} {r['excluded_reason']}")
     with open(TABLE, "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=COLS)
         w.writeheader()
