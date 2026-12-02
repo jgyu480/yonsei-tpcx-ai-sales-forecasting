@@ -1,0 +1,7 @@
+sf,mode,n,executor_cpu_s_mean,executor_cpu_s_std,network_remote_shuffle_MiB_mean,network_remote_shuffle_MiB_std,shuffle_write_MiB_mean,shuffle_write_MiB_std,input_MiB_mean,input_MiB_std,output_MiB_mean,output_MiB_std,spill_disk_MiB_mean,spill_disk_MiB_std,peak_exec_mem_MiB_max_mean,peak_exec_mem_MiB_max_std,peak_heap_MiB_max_mean,peak_heap_MiB_max_std,tasks_mean,tasks_std,failed_tasks_mean,failed_tasks_std
+1,separate,3,734.3,42.9,1495.8,8.0,3648.2,0.0,1401.6,0.0,156.2,0.0,0.0,0.0,1920.0,0.0,3706.3,41.4,459.0,0.0,0.0,0.0
+1,shared,3,613.9,30.5,562.6,9.4,1421.1,0.0,990.4,0.0,397.2,0.0,0.0,0.0,1920.0,0.0,3912.3,104.4,410.0,0.0,0.0,0.0
+3,separate,3,1040.5,83.5,2701.3,17.0,6327.4,0.0,2466.0,0.0,266.2,0.0,390.6,51.5,1983.7,28.9,3650.3,150.2,549.0,0.0,0.0,0.0
+3,shared,3,789.4,19.4,1136.5,20.5,2446.7,0.0,1704.8,0.0,678.1,0.0,1272.8,0.0,1819.7,786.1,3694.0,346.2,443.0,0.0,0.0,0.0
+9,separate,3,1585.0,86.5,4571.0,50.8,10842.8,0.0,4361.5,0.0,455.5,0.0,652.2,3.3,2157.0,105.1,3595.3,166.7,567.0,0.0,0.0,0.0
+9,shared,3,1292.0,31.2,1640.9,7.1,4204.2,0.0,2913.6,0.0,1155.0,0.0,1815.4,27.2,2230.3,38.7,3725.7,102.9,444.0,0.0,0.0,0.0

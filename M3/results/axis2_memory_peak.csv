@@ -1,0 +1,4 @@
+sf,data_ratio,client_peak_gib,metastore-db_peak_gib,namenode_peak_gib,resourcemanager_peak_gib,worker1_peak_gib,worker2_peak_gib,all_containers_peak_gib
+1,1.0,3.87,0.01,0.44,0.51,5.68,5.6,13.34
+3,1.732,6.73,0.02,0.44,0.52,5.63,5.61,13.12
+9,3.0,11.36,0.02,0.42,0.54,5.69,5.63,13.94

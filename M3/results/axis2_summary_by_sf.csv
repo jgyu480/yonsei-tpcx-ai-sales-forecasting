@@ -1,0 +1,4 @@
+sf,train_orders,data_ratio,n,work_seconds_mean,work_seconds_std,preprocess_s_mean,preprocess_s_std,uc08_train_s_mean,uc08_train_s_std,train_s_mean,train_s_std,predict_s_mean,predict_s_std,score_s_mean,score_s_std,other_s_mean,other_s_std,uc08_share,work_seconds_ratio,preprocess_s_ratio,uc08_train_s_ratio
+1,5200000,1.0,6,619.59,19.79,104.6,9.09,467.35,16.97,472.47,16.84,41.32,1.08,1.21,0.06,47.64,1.09,0.754,1.0,1.0,1.0
+3,9006664,1.732,6,1016.59,27.98,135.88,6.48,818.24,23.86,823.64,23.78,55.8,2.78,1.27,0.07,62.48,2.76,0.805,1.641,1.299,1.751
+9,15600000,3.0,6,1895.86,49.82,205.33,10.24,1604.95,50.88,1610.79,50.75,78.52,1.42,1.23,0.03,85.59,1.58,0.847,3.06,1.963,3.434
