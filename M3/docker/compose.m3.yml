@@ -1,0 +1,10 @@
+# M3 override: keeps the M2 compose file unchanged and also mounts M3/ at /m3 in the client container.
+#   /m3/m3data/sf<SF>  data-scaling input data   (M3/m3data, not in git)
+#   /m3/runs/          data-scaling run outputs  (M3/runs, not in git)
+# From M2/ (relative paths resolve against the first compose file, i.e. M2/):
+#   export COMPOSE_FILE=docker-compose.yml:../M3/docker/compose.m3.yml
+#   docker compose config | grep -B2 -A2 'target: /m3'     # check the mount (printed as source:/target:)
+services:
+  client:
+    volumes:
+      - ../M3:/m3

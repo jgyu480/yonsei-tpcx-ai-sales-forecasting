@@ -1,0 +1,23 @@
+# Generated TPCx-AI data is TPC-licensed: never commit it (keep only scripts, hashes and logs)
+data/
+sf*/
+*.csv
+*.tar.gz
+*.gz
+# Team documents shared outside the repo
+*.pdf
+.DS_Store
+# Local working folders: generated data and raw data-scaling runs. Only run summaries are copied to results/
+/m3data/
+/runs/
+# Run summaries and aggregated CSVs are committed (exception to the *.csv rule above)
+!results/**/*.csv
+!resource_scaling/results/**/*.csv
+!analysis/**/*.csv
+
+# Team notes and documents kept outside the submission
+handoff_sy/
+presentation/
+report/
+M3_PLAN.md
+REPORT_OUTLINE.md
