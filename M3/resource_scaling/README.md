@@ -18,6 +18,29 @@ number of local threads. Data scaling is the other test (`M3/README.md`).
 Thirteen settings ran in separate mode; two of them (1 and 2 executors × 2 cores) also ran in shared mode, which
 gives 15 combinations of three runs each.
 
+## Design decisions
+
+- **Equal conditions for both modes.** M2's `run_cluster.sh` always ran shared first with `--reingest`, which made
+  the M2 comparison unequal. `scripts/m3_resource.sh` reuses the clean tables in both modes, alternates the mode order
+  by repeat (odd: separate first; even: shared first) and fixes shuffle partitions at 24, so that partitions do not
+  change together with the resources (Spark's default here is total cores × 4).
+- **One variable per series.** Horizontal keeps the executor size and changes the count; vertical keeps the count
+  and changes the cores; local removes distribution. All three share total cores as the x-axis.
+- **Join modes only where they matter.** UC08 training does not depend on the Spark setting, so running every
+  setting in both modes would repeat the same minutes. Shared mode runs on the two join-mode settings only.
+- **Executor memory fits a 16 GB laptop.** Docker gets 12 GB. After the daemons, the 3 GB driver and the YARN
+  application master, about 4–5 GB remain for executors, and each executor also needs max(384 MB, 10%) overhead.
+  Each series uses the largest size its biggest setting fits: 1 GB for horizontal (× 4) and 2 GB for vertical and
+  the join-mode settings (× 2). The M2 setting of 4 GB × 2 does not fit on this machine. Spark spills instead of
+  failing when memory is short, so spill is recorded.
+- **Heterogeneous cores.** The M5 has 4 performance and 6 efficiency cores, and macOS decides where the Docker VM's
+  threads run. Horizontal stops at 4 cores, where efficiency cores matter least; vertical and local go to 8 cores to
+  show the bend. `powermetrics` records core-cluster activity instead of guessing.
+- **Heat.** The laptop has no fan: a 120-second pause before each run, repeats in the outer loop, and the UC08
+  training time watched as a heat indicator.
+- **Expected result.** With UC08 training at 63–73% of work time in M2, Amdahl's law limits the whole-job speedup to
+  about 1.4–1.6, and UC08 training should stay the same in every setting (a sanity check).
+
 ## Running the resource-scaling runs
 
 Keep the team's `sf1_data.tar.gz` outside the repository and point `TARBALL` at it. On an Apple Silicon MacBook Air
@@ -84,9 +107,9 @@ python3 scripts/15_summarize_memory.py \
 
 [3 GiB follow-up results](results/memory_followup/README.md)
 
-## Metrics promised in M1: Spark event-log summary
+## Spark event-log metrics
 
-The resource-growth items of M1 Table 5 (per-worker time, CPU, network transfer) and the separate-vs-shared items
+The resource-growth metrics planned in Milestone 1 (per-worker time, CPU, network transfer) and the separate-vs-shared items
 (peak memory, temporary storage, correctness) are summarized from each run's Spark event log and `validation.json`.
 Unpacking the compressed logs needs the `zstd` command.
 

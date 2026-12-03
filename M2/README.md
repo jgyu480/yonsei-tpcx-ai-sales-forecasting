@@ -1,55 +1,63 @@
-# Team7 M2: TPCx-AI UC03 + UC08 파이프라인
+# Team 7 M2: TPCx-AI UC03 + UC08 pipeline
 
-TPCx-AI **UC03(주간 매출 예측)**과 **UC08(쇼핑 트립 분류)**를 원본 CSV부터 예측·채점까지 한 번에 실행하는
-PySpark + Hive 파이프라인이다. 같은 코드가 노트북 한 대(`local`)와 Docker로 띄운 Hadoop 클러스터
-(HDFS + YARN, `--master yarn`)에서 모두 돈다. 처리 규칙은 TPCx-AI Tools v2.0.0의 공식 Python 구현
-(`UseCase03.py`, `UseCase08.py`)에 맞췄고, 다른 점은 8절에 모았다. 설계 근거는 M1 보고서 절 번호로 코드 주석에 표시했다.
+A PySpark + Hive pipeline that runs TPCx-AI **UC03 (weekly sales forecasting)** and **UC08 (shopping trip
+classification)** from the raw CSV files to predictions and scores in one go. The same code runs on one machine
+(`local`) and on a Hadoop cluster in Docker (HDFS + YARN, `--master yarn`). Processing rules follow the official
+Python implementation in TPCx-AI Tools v2.0.0 (`UseCase03.py`, `UseCase08.py`); the differences are listed in
+[Relation to the kit](#relation-to-the-kit).
 
-## 0. 결과 요약 (SF1, Docker 클러스터, 키트 버전 라이브러리)
+## Result summary (SF1, Docker cluster, kit model libraries)
 
-| 항목 | separate | shared | 기준 |
+| | separate | shared | Threshold |
 | --- | --- | --- | --- |
-| UC03 MSLE | 4.01 | 4.01 | 5.4 이하 (통과) |
-| UC08 accuracy | 0.693 | 0.693 | 0.65 이상 (통과) |
-| 작업 시간 (검증 제외, `work_seconds`) | 292초 | 354초 (적재 30초 포함) | |
-| 전체 시간 (검증 포함) | 332초 | 377초 | |
-| 전처리 합계 (train + serve + score) | 52초 | 73초 | |
-| UC08 학습 (작업 시간의 약 60~70%) | 212초 | 221초 | |
-| 검증 실패 | 0건 | 0건 | |
+| UC03 MSLE | 4.01 | 4.01 | ≤ 5.4 (pass) |
+| UC08 accuracy | 0.693 | 0.693 | ≥ 0.65 (pass) |
+| Work time (validation excluded, `work_seconds`) | 292 s | 354 s (incl. 30 s loading) | |
+| Total time (validation included) | 332 s | 377 s | |
+| Preprocessing (train + serve + score) | 52 s | 73 s | |
+| UC08 training (about 60–70% of work time) | 212 s | 221 s | |
+| Failed checks | 0 | 0 | |
 
-- 보고서와 발표의 기준은 작업 시간(검증 단계 제외)이다. separate는 정제 테이블을 재사용해 적재가 0초라, 적재를 빼면 shared는 약 324초다.
-- 실행 환경: Mac(Apple Silicon) 위 Docker, HDFS DataNode 2대, Spark on YARN executor 2개 × 3코어 4GB, driver 3GB. 각 1회 측정.
-- 두 모드의 점수는 같고, SF1에서는 조인 결과를 저장하는 shared가 이득이 없다(12.3절).
-- 키트와 같은 모델 라이브러리(xgboost 1.7.3 등)를 써야 UC08이 기준을 넘는다. 최신 버전에서는 0.567(11절).
+- Reports use work time (validation excluded). Separate mode reused the clean tables, so its loading took 0 s;
+  without loading, shared mode took about 324 s.
+- Environment: Docker on an Apple Silicon Mac, two HDFS DataNodes, Spark on YARN with 2 executors × 3 cores × 4 GB,
+  3 GB driver. One run each.
+- Both modes give the same scores; at SF1, storing the join result (shared) did not pay off
+  (see [SF1 cluster results](#sf1-cluster-results)).
+- UC08 passes only with the kit's model libraries (xgboost 1.7.3 and others); with current versions accuracy is 0.567
+  (see [Development runs](#development-runs-cloud-workspace)).
 
-## 폴더 구조
+## Folder layout
 
 ```
 M2/
-  run.py                 실행 진입점 (train → serve → score)
-  src/common/            설정(키트 부서·라벨 목록, 기준값), SparkSession(Hive), 단계 타이머, 모델 작업 실행
-  src/prep/              원본 적재·정제·라벨 분리(ingest.py), 조인과 separate/shared 전환(join.py)
-  src/uc03/              주간 집계, 쌍별 ETS 학습·서빙, 채점(MSLE)
-  src/uc08/              주문 특성(Spark), XGBoost 학습·서빙, 채점(accuracy)
-  src/jobs/              모델 단계(UC03 ETS, UC08 XGBoost)를 별도 Python 프로세스로 실행
-  src/checks/outputs.py  출력 파일 검증
-  tools/                 가짜 데이터 생성, 실행 비교, 키트 로직·버전과의 비교 스크립트
-  docker/, docker-compose.yml   Hadoop 클러스터(HDFS + YARN) 이미지·설정·실행 스크립트
-  requirements*.txt      파이프라인용 / 키트 버전 모델용 패키지
+  run.py                 entry point (train -> serve -> score)
+  src/common/            configuration (kit department and label lists, thresholds), SparkSession with Hive,
+                         stage timer, model job runner
+  src/prep/              raw load, cleaning and label split (ingest.py); join and separate/shared switch (join.py)
+  src/uc03/              weekly aggregation, per-pair ETS training and serving, scoring (MSLE)
+  src/uc08/              order features (Spark), XGBoost training and serving, scoring (accuracy)
+  src/jobs/              model steps (UC03 ETS, UC08 XGBoost) run as separate Python processes
+  src/checks/outputs.py  output file checks
+  tools/                 fake data, run comparison, comparison with the kit logic and library versions
+  docker/, docker-compose.yml   Hadoop cluster (HDFS + YARN) image, configuration and scripts
+  requirements*.txt      packages for the pipeline / for the kit-version model environment
 ```
 
-키트 코드와 생성 데이터는 TPC·bankmark 라이선스 대상이라 저장소에 넣지 않는다. 실행 결과(`runs/`)도 올리지 않고, M2 실행의 요약만 `results/`에 둔다.
+The kit code and the generated data are licensed by the TPC and bankmark and are not in the repository. Run
+outputs (`runs/`) are not committed either; summaries of the M2 runs are in [`results/`](results/README.md).
 
-## 1. 설치 (로컬 모드)
+## Installation (local mode)
 
-- **Java 17 또는 21** (Spark 4.0 요구사항). `java -version`으로 확인
-- Python 3.10 이상
+- **Java 17 or 21** (required by Spark 4.0); check with `java -version`
+- Python 3.10 or later
 
 ```bash
 pip install -r requirements.txt
 ```
 
-키트와 같은 결과를 내려면 모델 단계용으로 키트 버전 환경을 하나 더 만든다(11절 참고).
+To reproduce the kit's results, create a second environment with the kit's library versions for the model steps
+(see [Development runs](#development-runs-cloud-workspace)):
 
 ```bash
 uv venv --python 3.9 kitenv
@@ -57,27 +65,29 @@ uv pip install --python kitenv/bin/python -r requirements-kit.txt
 python run.py ... --model-python kitenv/bin/python
 ```
 
-로컬 모드에서는 Hadoop이나 Hive를 따로 설치하지 않는다. PySpark에 들어 있는 Hive 기능(`enableHiveSupport()`)을 쓰며,
-테이블 정보는 `metastore_db/`, 테이블 데이터는 `warehouse/`에 저장된다.
+Local mode needs no separate Hadoop or Hive installation. It uses the Hive support built into PySpark
+(`enableHiveSupport()`); table metadata goes to `metastore_db/` and table data to `warehouse/`.
 
-## 2. 빠른 실행 (가짜 데이터)
+## Quick run (fake data)
 
 ```bash
 python tools/gen_fake_data.py --out data/fake
 python run.py --data-dir data/fake --sf fake --mode shared
 ```
 
-가짜 데이터에는 검증 확인용 이상치가 일부러 들어 있다(매칭 안 되는 키, 중복 상품, 잘못된 날짜).
-그래서 `checks failed: 2`가 나오는 것이 정상이다.
+The fake data contains deliberate defects to exercise the checks (unmatched keys, duplicate products, bad dates),
+so `checks failed: 2` is expected.
 
-## 3. 실제 데이터 (TPCx-AI 키트 PDGF)
+## Real data (TPCx-AI kit PDGF)
 
-PDGF는 **x86 Linux + Java 8**에서만 돈다. Java 11 이상에서는 `ClassCastException`으로 실패하고,
-Apple Silicon에서는 네이티브 실행(JHDF5 라이브러리 없음)과 amd64 에뮬레이션(Docker, 초기화 단계에서 멈춤) 모두 안 됐다.
-처음 실행하면 PDGF 라이선스 동의(Enter 후 `YES`)를 묻는다. 작업 디렉터리는 키트의 `data-gen/`이어야 한다.
+PDGF runs only on **x86 Linux with Java 8**. With Java 11 or later it fails with `ClassCastException`; on Apple
+Silicon neither native execution (no JHDF5 library) nor amd64 emulation (Docker, hangs during initialization)
+worked. The first run asks you to accept the PDGF license (Enter, then `YES`). The working directory must be the
+kit's `data-gen/`.
 
-아래 명령은 키트 드라이버(`driver/tpcxai-driver/data_generation.py`)와 같은 시드·옵션이다. `SF`만 바꿔서 쓴다.
-x86 Linux에 Docker가 있으면 `docker/gen_data.sh <kit> <SF>`가 같은 명령을 Java 8 컨테이너에서 실행한다.
+The commands below use the same seeds and options as the kit driver (`driver/tpcxai-driver/data_generation.py`).
+Change only `SF`. On x86 Linux with Docker, `docker/gen_data.sh <kit> <SF>` runs the same commands in a Java 8
+container.
 
 ```bash
 cd <kit>/data-gen
@@ -92,307 +102,282 @@ run -sf $SF -sp SF_TRAINING $SF -sp MY_SEED 1235 -sp includeLabels 0.0 -sp TTVF 
 run -sf 1 -sp SF_TRAINING $SF -sp MY_SEED $((1234 + SF)) -sp includeLabels 2.0 -sp TTVF 0.1 -s $T order_weekly_sales -output "\"$R/scoring/\""
 ```
 
-**SF별로 달라지는 것** (키트 드라이버와 같음)
+**What changes with SF** (same as the kit driver)
 
-| | `-sf` | `SF_TRAINING` | `MY_SEED` | `TTVF` | 크기 |
+| | `-sf` | `SF_TRAINING` | `MY_SEED` | `TTVF` | Size |
 | --- | --- | --- | --- | --- | --- |
-| 학습 | SF | (없음) | 1234 | 1.0 | SF에 따라 커짐 |
-| 서빙 | SF | SF | 1235 | 0.1 | SF에 따라 커짐 |
-| 채점 | **1 고정** | SF | **1234 + SF** | 0.1 | **SF와 무관 (order 520,000, lineitem 약 326만)** |
+| training | SF | (none) | 1234 | 1.0 | grows with SF |
+| serving | SF | SF | 1235 | 0.1 | grows with SF |
+| scoring | **always 1** | SF | **1234 + SF** | 0.1 | **independent of SF (520,000 orders, about 3.26 M line items)** |
 
-- 채점 데이터는 SF와 상관없이 `-sf 1`로 만든다. `SF_TRAINING`은 채점·서빙 날짜를 학습 기간 다음으로 옮기는 데만 쓰이고
-  행 수에는 영향이 없다(`tpcxai-schema.xml`의 `START_YEAR_OFFSET`). 채점 시드는 `1234 + SF`이므로 SF1이면 1235, SF3이면 1237이다.
-- **SF의 뜻**: 여기서 SF는 PDGF에 직접 주는 `-sf` 값이다. 키트 드라이버의 `-sf`는 데이터 용량(GB)이고, 드라이버가 이를
-  PDGF 값으로 바꿔 넘긴다(드라이버 1 → 0.5, 3 → 2.125, 10 → 12.875, `__main__.py`의 `get_estimated_sf_for_size`).
-  M2의 SF1은 PDGF `-sf 1`이라 학습 주문이 5,200,000건이고, 명세 추정치(3,676,955건)보다 많다(11절). M3도 M2와 비교할 수 있게 PDGF 값으로 SF3, SF10을 만든다.
-- **확인 (11/17)**: x86 Linux + Temurin 8u432에서 `gen_data.sh`의 컨테이너 안 명령을 그대로 돌렸다.
-  SF=1은 M2 SF1 데이터 14개 파일과 바이트 단위로 같았고(md5), SF=3 채점은 order 520,000건, 날짜 범위도 SF1 채점과 같았다(2012-01-02 ~ 2013-12-29).
-  `gen_data.sh`의 Docker 실행 부분은 x86에서 돌려 보지 않았다.
+- Scoring data is always generated with `-sf 1`. `SF_TRAINING` only moves the serving and scoring dates after the
+  training period and does not change row counts (`START_YEAR_OFFSET` in `tpcxai-schema.xml`). The scoring seed is
+  `1234 + SF`: 1235 for SF1, 1237 for SF3.
+- **Meaning of SF**: here SF is the `-sf` value given to PDGF directly. The kit driver's `-sf` is a data volume in
+  GB that the driver converts to a PDGF value (driver 1 -> 0.5, 3 -> 2.125, 10 -> 12.875; `get_estimated_sf_for_size`
+  in `__main__.py`). The M2 SF1 is PDGF `-sf 1`, so it has 5,200,000 training orders, more than the specification's
+  estimate of 3,676,955. M3 also uses PDGF values so that it stays comparable with M2.
+- **Check**: running the container commands of `gen_data.sh` directly on x86 Linux with Temurin 8u432 gave SF1 files
+  byte-identical (md5) to the 14 M2 SF1 files, and SF3 scoring had 520,000 orders over the same dates as SF1 scoring
+  (2012-01-02 to 2013-12-29). The Docker part of `gen_data.sh` was not tested on x86.
 
-그다음 실행한다.
+Then run:
 
 ```bash
 python run.py --data-dir <kit>/output/raw_data --sf 1 --mode shared --workers 4 --driver-memory 8g
 ```
 
-- 폴더를 따로 주려면 `--train-dir`, `--serve-dir`, `--score-dir`
-- 구분자가 쉼표가 아니면 `--sep '|'`. 컬럼 이름이 다르면 `src/common/config.py`의 `SOURCE_SCHEMA`만 고친다.
+- To give folders separately: `--train-dir`, `--serve-dir`, `--score-dir`.
+- If the separator is not a comma, use `--sep '|'`. If column names differ, change only `SOURCE_SCHEMA` in
+  `src/common/config.py`.
 
-## 4. 실행 옵션
+## Options
 
-| 옵션 | 기본값 | 설명 |
+| Option | Default | Description |
 | --- | --- | --- |
-| `--mode` | shared | `separate`: UC03·UC08이 각자 조인 / `shared`: 폴더마다 한 번 조인해 Hive 테이블로 저장 후 공유 |
-| `--master` | local | `yarn`이면 Hadoop 클러스터에서 실행(12절) |
-| `--executors`, `--executor-cores`, `--executor-memory` | | YARN executor 수·코어·메모리 |
-| `--workers` | 2 | 로컬 모드 Spark `local[N]` 코어 수 |
-| `--driver-memory` | 4g | Spark driver 메모리 |
-| `--sf` | 1 | 실행 이름과 Hive DB 이름(`sf1_clean` 등)에 쓰는 라벨 |
-| `--workloads` | both | `uc03` 또는 `uc08`만 실행 |
-| `--split-join-timing` | 꺼짐 | shared 모드에서 Order–Lineitem 조인과 Product 조인 시간을 따로 측정(중간 저장이 추가됨) |
-| `--fill-missing-weeks` | 꺼짐 | UC03: 판매 없는 주를 0으로 채움(키트는 채우지 않음) |
-| `--default-periods` | 52 | store_dept에 `periods`가 없을 때의 예측 주 수 |
-| `--xgb-estimators` | 100 | UC08 트리 수(키트 드라이버 `--num-rounds 100`) |
-| `--model-python` | 현재 Python | 모델 단계를 실행할 Python. 키트 버전 환경을 주면 키트와 같은 결과 |
-| `--reingest` | 꺼짐 | clean 테이블이 있어도 원본부터 다시 적재 |
-| `--run-id` | 자동 | 결과 폴더 이름 |
+| `--mode` | shared | `separate`: UC03 and UC08 each join / `shared`: join once per folder, store as a Hive table, share it |
+| `--master` | local | `yarn` runs on the Hadoop cluster (see [Hadoop cluster](#hadoop-cluster-docker-hdfs--yarn--hive)) |
+| `--executors`, `--executor-cores`, `--executor-memory` | | YARN executor count, cores and memory |
+| `--workers` | 2 | cores for Spark `local[N]` in local mode |
+| `--driver-memory` | 4g | Spark driver memory |
+| `--sf` | 1 | label used in run names and Hive database names (`sf1_clean` and so on) |
+| `--workloads` | both | run only `uc03` or `uc08` |
+| `--split-join-timing` | off | in shared mode, time the Order–Lineitem join and the Product join separately (adds an intermediate write) |
+| `--fill-missing-weeks` | off | UC03: fill weeks without sales with 0 (the kit does not) |
+| `--default-periods` | 52 | forecast weeks when store_dept has no `periods` |
+| `--xgb-estimators` | 100 | UC08 trees (kit driver `--num-rounds 100`) |
+| `--model-python` | current Python | Python for the model steps; a kit-version environment reproduces the kit's results |
+| `--shuffle-partitions` | total cores × 4 (at least 8) | Spark shuffle partitions |
+| `--warehouse`, `--runs-dir` | | Hive warehouse location and output folder |
+| `--reingest` | off | reload from the raw files even if clean tables exist |
+| `--run-id` | automatic | name of the output folder |
 
-clean 테이블이 이미 있으면 적재를 건너뛰고, 그때의 데이터 품질 검사 결과를 그대로 가져와 기록한다.
+If clean tables already exist, loading is skipped and the data-quality results of that load are copied into the
+new run's records.
 
-## 5. 결과물
+## Outputs
 
 ```
 runs/<run_id>/
-  uc03/predictions.csv           serving 예측  (store, department, date, weekly_sales)
-  uc03/scoring_predictions.csv   scoring 예측  (채점에 사용)
-  uc08/predictions.csv           serving 예측  (o_order_id, trip_type)
-  uc08/scoring_predictions.csv   scoring 예측
-  uc08/feature_columns.json      특성 컬럼 순서와 dept_NNN -> 부서 이름
-  metrics.json                   실행 조건, 단계별 시간, phase_seconds, shapes(단계별 행·열 수)
-  stages.csv                     단계별 시간 (pipeline, phase 포함. 여러 실행을 합치기 쉬운 형태)
-  validation.json                모든 검증 결과 (PASS / FAIL / INFO). 채점 결과도 여기에
-  spark-events/                  Spark 이벤트 로그 (셔플 바이트, 스필, 태스크 시간)
+  uc03/predictions.csv           serving predictions (store, department, date, weekly_sales)
+  uc03/scoring_predictions.csv   scoring predictions (used for the score)
+  uc08/predictions.csv           serving predictions (o_order_id, trip_type)
+  uc08/scoring_predictions.csv   scoring predictions
+  uc08/feature_columns.json      feature column order and dept_NNN -> department name
+  metrics.json                   run settings, stage times, phase_seconds, shapes (rows and columns per stage)
+  stages.csv                     stage times with pipeline and phase (easy to combine across runs)
+  validation.json                every check (PASS / FAIL / INFO), including the scores
+  spark-events/                  Spark event log (shuffle bytes, spill, task times)
 ```
 
-채점 결과: `uc03.score.msle`(기준 5.4 이하), `uc08.score.accuracy`(기준 0.65 이상).
-기준은 키트 `driver/dat/thresholds.yaml`과 같다.
+Scores: `uc03.score.msle` (threshold ≤ 5.4) and `uc08.score.accuracy` (threshold ≥ 0.65), as in the kit's
+`driver/dat/thresholds.yaml`.
 
-## 6. 데이터 계층 (Hive DB, M1 Table 4)
+## Data layers (Hive databases)
 
-| DB | 테이블 | 단위 |
+| Database | Tables | Unit |
 | --- | --- | --- |
-| `sf<N>_raw` | `{train,serve,score}_{order,lineitem,product,store_dept}` | 원본 CSV 위의 외부 테이블 (복사 없음) |
-| `sf<N>_clean` | 같은 이름 | 타입 변환, 결측·중복 키 제거된 Parquet |
-| `sf<N>_labels` | `train_order_labels`, `score_order_labels`, `score_store_dept_labels` | 정답 (특성과 분리) |
-| `sf<N>_joined` | `{split}_lineitem_joined` (+ `{split}_order_lineitem`) | line item 1행 (shared 모드) |
-| `sf<N>_features` | `uc03_weekly_sales`, `uc03_models`, `uc08_{split}_order_features` | 주간 매출 / 쌍별 모델 / 주문당 특성 |
+| `sf<N>_raw` | `{train,serve,score}_{order,lineitem,product,store_dept}` | external tables over the raw CSV (no copy) |
+| `sf<N>_clean` | same names | typed Parquet with missing values and duplicate keys removed |
+| `sf<N>_labels` | `train_order_labels`, `score_order_labels`, `score_store_dept_labels` | ground truth, kept apart from features |
+| `sf<N>_joined` | `{split}_lineitem_joined` (+ `{split}_order_lineitem`) | one row per line item (shared mode) |
+| `sf<N>_features` | `uc03_weekly_sales`, `uc03_models`, `uc08_{split}_order_features` | weekly sales / per-pair models / order features |
 
-확인: `spark.sql("SHOW TABLES IN sf1_clean").show()`
+Check with `spark.sql("SHOW TABLES IN sf1_clean").show()`.
 
-## 7. 파이프라인
+## Pipeline
 
 ```
-train : raw CSV ─ingest→ clean ─join(Order⋈Lineitem⋈broadcast Product)→ joined
-        joined ─(store, department, ISO 주 금요일)→ weekly ─ETS per pair→ uc03_models
-        joined ─(order_id)→ order features ─XGBoost(hist)→ model
-serve : store_dept(periods) + uc03_models → uc03/predictions.csv
-        serving order/lineitem/product → features → uc08/predictions.csv
-score : scoring 폴더로 serve와 같은 처리 → 정답 파일과 merge → MSLE / accuracy
+train : raw CSV -ingest-> clean -join(Order ⋈ Lineitem ⋈ broadcast Product)-> joined
+        joined -(store, department, Friday of the ISO week)-> weekly -ETS per pair-> uc03_models
+        joined -(order_id)-> order features -XGBoost (hist)-> model
+serve : store_dept (periods) + uc03_models -> uc03/predictions.csv
+        serving order/lineitem/product -> features -> uc08/predictions.csv
+score : same as serve on the scoring folder -> merge with the labels -> MSLE / accuracy
 ```
 
-**UC08 메모리 구조**: SF1 학습 행렬은 주문 520만 × 77열, 클래스 37개라 XGBoost 기울기 버퍼만 약 1.5GB다.
-Spark JVM과 XGBoost가 동시에 메모리를 잡으면 OOM으로 종료되어, `run.py`는
-(1) Spark로 모든 특성 테이블을 만들고 (2) Spark를 종료한 뒤 (3) `src/jobs/`의 별도 프로세스가 Parquet 파일을
-pyarrow로 직접 읽어 희소 행렬 + `QuantileDMatrix`로 학습·예측한다. 알고리즘과 하이퍼파라미터는 키트와 같다.
-클러스터 모드에서는 이 프로세스가 client 컨테이너에서 HDFS 파일을 내려받아 실행한다.
+**UC08 memory**: the SF1 training matrix is 5.2 M orders × 77 columns with 37 classes, so the XGBoost gradient
+buffer alone is about 1.5 GB. With the Spark JVM and XGBoost holding memory at the same time the process was killed
+(OOM), so `run.py` (1) builds all feature tables with Spark, (2) stops Spark, and (3) a separate process in
+`src/jobs/` reads the Parquet files with pyarrow and trains and predicts with a sparse matrix and `QuantileDMatrix`.
+The algorithm and hyperparameters are the kit's. In cluster mode this process runs in the client container and
+downloads the files from HDFS. The UC03 model runs in its own process while Spark is still up.
 
-## 8. 키트(Python 구현)와의 관계
+## Relation to the kit
 
-같은 것
+The same as the kit:
 
-- UC03: quantity × price를 매장·부서·ISO 주별로 합산, 주의 금요일을 날짜로 사용. 빈 주를 채우지 않음.
-  쌍마다 `ExponentialSmoothing(seasonal="add", seasonal_periods=52)`. 쌍의 마지막 주 다음 금요일부터
-  `periods`주 예측, 음수는 0. 모델 없는 쌍은 건너뜀.
-- UC08: scan_count, scan_count_abs, 요일 원-핫 7개, 키트 순서의 68개 부서별 수량 합.
-  trip_type 14 제외, 학습 주문 전체로 학습(검증 분할 없음). `XGBClassifier(tree_method="hist",
-  objective="multi:softprob", n_estimators=100)`.
-- 채점: 예측과 정답을 공통 키로 merge, MSLE(UC03) / accuracy(UC08).
-- 검증: `tools/kit_uc08_reference.py`로 키트 UC08 로직과 비교한 결과, 52만 주문 전부 같은 예측(일치율 1.0000).
+- UC03: sum of quantity × price by store, department and ISO week, dated by the week's Friday; empty weeks are not
+  filled. One `ExponentialSmoothing(seasonal="add", seasonal_periods=52)` per pair, forecasting `periods` weeks from
+  the Friday after the pair's last week, negatives set to 0. Pairs without a model are skipped.
+- UC08: scan_count, scan_count_abs, 7 one-hot weekdays, quantity sums for the kit's 68 departments in the kit's
+  order. Trip type 14 is excluded and all labelled orders are used for training (no validation split).
+  `XGBClassifier(tree_method="hist", objective="multi:softprob", n_estimators=100)`.
+- Scoring: predictions and labels merged on the common key; MSLE (UC03) and accuracy (UC08).
+- Check: compared with the kit's UC08 logic (`tools/kit_uc08_reference.py`), all 520,000 orders got the same
+  prediction (agreement 1.0000).
 
-다른 것 (보고서에 명시)
+Different from the kit:
 
-- **ISO 주 연도 처리**: 키트는 12월 말인데 ISO 1주차인 날짜를 같은 해 1월 첫 주로 넣는 버그가 있다.
-  우리는 정확한 ISO 주 금요일을 쓰고, 영향받는 행 수를 `uc03.weekly.kit_year_bug_rows`로 기록한다.
-- **계절 모델 실패 시 대체**: 키트는 실패하면 실행이 멈춘다. 우리는 단순 지수평활 → 마지막 값으로 대체하고
-  `uc03.train.model_kinds`에 기록한다.
-- **라이브러리 버전**: 키트는 statsmodels 0.12.2, xgboost 1.7.3, pandas 1.5.2. 결과가 버전에 크게 좌우되므로(11절)
-  보고 기준선은 `--model-python`으로 키트 버전을 쓴다. 기본값(최신 버전)은 비교용이다.
-- **실행 엔진**: 키트의 Spark 버전 UC03·UC08은 Scala jar로만 제공되어(소스 없음), Python 구현을 PySpark로 재구현했다.
-- 공식 TPCx-AI 벤치마크 실행이 아니므로 결과를 AIUCpm 점수로 표시하지 않는다.
+- **ISO week year**: the kit puts late-December dates that belong to ISO week 1 into week 1 of the same year. We use
+  the correct ISO week Friday and record the affected rows in `uc03.weekly.kit_year_bug_rows`.
+- **Fallback when a seasonal fit fails**: the kit stops. We fall back to simple exponential smoothing, then to the
+  last value, and record this in `uc03.train.model_kinds`.
+- **Library versions**: the kit uses statsmodels 0.12.2, xgboost 1.7.3 and pandas 1.5.2. Results depend strongly on
+  the versions, so the reported baseline uses the kit versions through `--model-python`; the default (current
+  versions) is for comparison.
+- **Engine**: the kit's Spark versions of UC03 and UC08 ship only as Scala jars (no source), so the Python
+  implementation was reimplemented in PySpark.
+- This is not an official TPCx-AI benchmark run, so no AIUCpm score is reported.
 
-## 9. 실행 비교 (M3용)
+## Comparing runs
 
 ```bash
-python tools/compare_runs.py runs/<separate 실행> runs/<shared 실행>   # phase별 합계, 단계별 시간, 예측 일치
-python tools/compare_runs.py runs/*                                    # runs/all_stages.csv 생성
-python -m src.checks.outputs runs/<run_id>                             # 출력만 다시 검증
+python tools/compare_runs.py runs/<separate run> runs/<shared run>   # phase totals, stage times, prediction match
+python tools/compare_runs.py runs/*                                  # writes runs/all_stages.csv
+python -m src.checks.outputs runs/<run_id>                           # recheck the outputs only
 ```
 
-- 모든 단계에 pipeline(train/serve/score)과 phase(load/preprocess/train/predict/score/check)가 붙는다.
-  `check`는 검증용이라 work 시간에서 빠진다.
-- separate vs shared 비교의 핵심 값은 `train/preprocess`, `serve/preprocess`, `score/preprocess` 합계다.
-  load는 두 모드가 공유한다(clean 테이블 재사용 시 0).
-- separate 모드는 조인이 집계 단계(`uc03_aggregate_weekly`, `uc08_features_*`) 안에 포함된다(Spark 지연 실행).
-- `--split-join-timing`을 켠 실행은 중간 저장이 더해지므로 조인 분리 시간을 볼 때만 쓴다.
-- 메모리·스필·셔플 바이트: `spark-events/`를 Spark History Server(`docker/history_server.sh`)로 연다.
+- Every stage has a pipeline (train/serve/score) and a phase (load/preprocess/train/predict/score/check). `check` is
+  validation and is excluded from work time.
+- For separate vs shared, the key values are the `train/preprocess`, `serve/preprocess` and `score/preprocess`
+  totals. Loading is shared by both modes (0 when the clean tables are reused).
+- In separate mode the join is inside the aggregation stages (`uc03_aggregate_weekly`, `uc08_features_*`) because
+  Spark evaluates lazily.
+- Runs with `--split-join-timing` add an intermediate write; use them only to time the two joins.
+- Memory, spill and shuffle bytes: open `spark-events/` in the Spark History Server (`docker/history_server.sh`).
+- `tools/compare_runs.py` reports predictions as `same` when UC08 classes match exactly and the largest absolute
+  difference between UC03 forecasts is below 1e-6; missing files are skipped.
 
-## 10. 주의 사항
+## Cautions
 
-- **Hive 메타스토어는 드라이버에 내장(Derby)**되어 동시에 한 프로세스만 쓸 수 있다. 같은 폴더에서 두 실행을 동시에
-  돌리면 오류가 난다. 측정은 한 번에 하나씩 한다.
-- 같은 SF의 clean·joined·features 테이블은 실행 간에 공유되고 덮어써진다. 예측과 기록은 `runs/<run_id>`에 따로 남는다.
+- **The Hive metastore is embedded in the driver (Derby)**, so only one process can use it at a time. Two runs in the
+  same folder at once fail; measure one run at a time.
+- The clean, joined and features tables of an SF are shared between runs and overwritten. Predictions and records
+  stay in `runs/<run_id>`.
+- The model libraries must be the kit versions: `run_cluster.sh` uses `/opt/kitenv`.
+- Compare measurements only from the same machine under the same conditions. The same run took 1,181 s on a 2-core
+  x86 machine and 292 s on the Mac cluster. Do not mix platforms either: with the same kit versions, UC03 forecasts
+  differ between arm64 and x86 (MSLE 4.01 / 3.95).
 
-## 11. 개발 환경 실행 결과 (클라우드 작업공간, x86 2코어, Spark local[2])
+## Development runs (cloud workspace)
 
-모델 라이브러리 버전에 따라 결과가 크게 달라서 두 가지로 실행했다. 데이터 처리(Spark)는 같고 모델 단계만 다르다.
-기계가 12절 클러스터와 다르므로 시간을 클러스터와 직접 비교하지 않는다.
+x86, 2 cores, Spark `local[2]`. Results depend strongly on the model library versions, so both were run. Data
+processing (Spark) is the same; only the model step differs. This machine differs from the cluster, so its times are
+not comparable with the cluster's.
 
-| 항목 | 키트 버전 (`--model-python`, 기준선) | 최신 버전 (기본값) |
+| | Kit versions (`--model-python`, baseline) | Current versions (default) |
 | --- | --- | --- |
-| 모델 라이브러리 | Python 3.9, statsmodels 0.12.2, xgboost 1.7.3 | Python 3.13, statsmodels 0.15.0, xgboost 3.4.1 |
-| UC03 MSLE (기준 ≤ 5.4) | **3.95** 통과 | 3.76 통과 |
-| UC03 계절 모델 실패 | 0쌍 | 39쌍 (104주 미만 → 단순 지수평활) |
-| UC08 accuracy (기준 ≥ 0.65) | **0.693** 통과 | 0.567 미달 |
-| work 시간 shared / separate | 1,310초 / 1,181초 | 1,611초 / 1,498초 |
-| separate vs shared 예측 | 4개 파일 모두 동일 | 4개 파일 모두 동일 |
+| Model libraries | Python 3.9, statsmodels 0.12.2, xgboost 1.7.3 | Python 3.13, statsmodels 0.15.0, xgboost 3.4.1 |
+| UC03 MSLE (≤ 5.4) | **3.95** pass | 3.76 pass |
+| UC03 failed seasonal fits | 0 pairs | 39 pairs (under 104 weeks -> simple exponential smoothing) |
+| UC08 accuracy (≥ 0.65) | **0.693** pass | 0.567 fail |
+| Work time shared / separate | 1,310 s / 1,181 s | 1,611 s / 1,498 s |
+| Separate vs shared predictions | all 4 files identical | all 4 files identical |
 
-- 같은 특성·하이퍼파라미터에서 xgboost 버전만 바꾸면 UC08 예측의 39%가 달라진다(`tools/kit_versions_uc08.py`).
-- 학습 데이터 실제 행 수: order 5,200,000 / lineitem 32,565,017 / product 1,000 / store_dept 748
-  (명세 추정치 3,676,955 / 23,026,666 / 707 / 748). 서빙·채점: 각각 order 520,000 / lineitem 3,261,300.
-  추정치보다 많은 것은 PDGF에 `-sf 1`을 직접 줬기 때문이다(키트 드라이버의 SF1은 PDGF `-sf 0.5`, 3절).
-- 같은 키트 버전인데 UC03 MSLE가 x86(3.95)과 Apple Silicon 클러스터(4.01)에서 조금 다르다. 부동소수점 계산 차이로 보이며 둘 다 통과다.
+- With the same features and hyperparameters, changing only the xgboost version changes 39% of the UC08 predictions
+  (`tools/kit_versions_uc08.py`).
+- Generated training rows: order 5,200,000 / lineitem 32,565,017 / product 1,000 / store_dept 748 (specification
+  estimates 3,676,955 / 23,026,666 / 707 / 748). Serving and scoring: 520,000 orders and 3,261,300 line items each.
+  The counts exceed the estimates because PDGF gets `-sf 1` directly (the kit driver's SF1 is PDGF `-sf 0.5`).
+- With the same kit versions, UC03 MSLE differs slightly between x86 (3.95) and the Apple Silicon cluster (4.01),
+  probably from floating-point differences; both pass.
 
-### UC03 채점 데이터의 한계
+### Limits of the UC03 scoring data
 
-- 요청 748쌍 중 517쌍만 학습 이력이 있다. 생성된 Product에 부서가 47개뿐이고 store_dept는 68개 부서를 요청한다.
-  키트처럼 이력 없는 쌍을 건너뛰어 정답의 69%만 채점된다.
-- **채점 정답(`store_dept_labels.csv`)이 거래 데이터와 무관하다.** 쌍별 주간 매출 중앙값의 로그 상관이 학습 거래와
-  0.00, 채점 거래와 0.00(517쌍). PDGF가 `order_weekly_sales` 테이블을 주문·구매와 따로 생성하기 때문이다.
-  따라서 UC03 MSLE는 예측 모델의 품질보다 생성기 정답의 수준에 좌우된다.
-- 빈 주 실험(`--fill-missing-weeks`, `tools/compare_uc03_fill.py`): 빈 주가 있는 39쌍(110주)을 0으로 채우면
-  MSLE 3.76 → 3.94로 나빠진다. 정답이 거래와 무관해 예측 품질 비교로 해석할 수 없으므로 기본값은 키트 방식(채우지 않음)으로 둔다.
+- Only 517 of the 748 requested pairs have training history: the generated Product table has 47 departments while
+  store_dept requests 68. As in the kit, pairs without history are skipped, so 69% of the labels are scored.
+- **The scoring labels (`store_dept_labels.csv`) are unrelated to the transactions.** The correlation of the log of
+  per-pair median weekly sales with the training transactions is 0.00, and with the scoring transactions 0.00
+  (517 pairs), because PDGF generates `order_weekly_sales` separately from orders and purchases. UC03 MSLE therefore
+  reflects the generator's labels more than the model's quality.
+- Empty-week experiment (`--fill-missing-weeks`, `tools/compare_uc03_fill.py`): filling the 110 empty weeks of 39
+  pairs with 0 worsens MSLE from 3.76 to 3.94. Since the labels are unrelated to the transactions this is not a
+  quality comparison, so the default follows the kit (no filling).
 
-## 12. Hadoop 클러스터 실행 (Docker, HDFS + YARN + Hive)
+## Hadoop cluster (Docker, HDFS + YARN + Hive)
 
-수업의 Hadoop 도구(HDFS, YARN, Hive)로 같은 파이프라인을 실행한다. 코드는 같고 `--master yarn`만 다르다.
+The same pipeline runs on the course's Hadoop tools. The code is the same; only `--master yarn` differs.
 
 ```
             ┌──────────── Docker network ───────────────┐
  client ──▶ │ namenode (HDFS)     resourcemanager (YARN) │
  run.py     │ worker1: DataNode + NodeManager            │
  (driver,   │ worker2: DataNode + NodeManager            │
-  Hive 메타스토어(Derby),                                  │
-  모델 작업) └────────────────────────────────────────────┘
+  Hive metastore (Derby),                                │
+  model jobs)└────────────────────────────────────────────┘
 ```
 
-| 계층 | 로컬 모드 | 클러스터 모드 |
+| Layer | Local mode | Cluster mode |
 | --- | --- | --- |
-| 저장 | 로컬 디스크 | **HDFS** (DataNode 2대, 복제 2) |
-| 계산 | Spark `local[N]` | **Spark on YARN** (executor 2개, 워커마다 1개) |
-| 테이블 정보 | 내장 Hive 메타스토어(Derby) | 내장 Hive 메타스토어(Derby, client 컨테이너), warehouse는 HDFS |
-| 모델 단계 | 별도 프로세스 | 같음 (HDFS 파일을 내려받아 실행) |
+| Storage | local disk | **HDFS** (2 DataNodes, replication 2) |
+| Compute | Spark `local[N]` | **Spark on YARN** (2 executors, one per worker) |
+| Catalog | embedded Hive metastore (Derby) | embedded Hive metastore (Derby, client container); warehouse on HDFS |
+| Model step | separate process | same (downloads the HDFS files) |
 
-### 12.1 실행 방법
+### Running
 
-준비물: Docker Desktop(Settings > Resources에서 메모리 16GB 이상), 키트 폴더(`tpcx-ai-v2.0.0`).
-이미지는 Apple Silicon에서 네이티브(arm64)로 빌드된다. 데이터 생성(PDGF)은 Mac에서 안 되므로 따로 준비한다.
+You need Docker Desktop (Settings > Resources: at least 16 GB of memory; with the default, UC08 training is killed)
+and the kit folder (`tpcx-ai-v2.0.0`). The image builds natively (arm64) on Apple Silicon. PDGF does not run on a
+Mac, so prepare the data separately. Run everything from `M2/`.
 
 ```bash
-# 1) 데이터 준비  -> data/sf<SF>/{training,serving,scoring}
-#    SF1: 팀 드라이브의 sf1_data.tar.gz를 받아 M2/ 에서 푼다 (13절).
-#    SF3, SF10: x86 Linux에서 3절 명령이나 아래 스크립트로 만든 뒤 data/sf3/ 등에 복사한다.
-docker/gen_data.sh ~/Downloads/tpcx-ai-v2.0.0 3     # x86 Linux + Docker에서만
+# 1) data -> data/sf<SF>/{training,serving,scoring}
+#    SF1: unpack sf1_data.tar.gz in M2/ (sha256 51366aeabf4ffeb4b57d30099c1ea14edc1d804a13cb8971879c9302d6e3c3aa)
+#    other SFs: generate on x86 Linux with the PDGF commands above, then copy to data/sf<SF>/
+docker/gen_data.sh ~/Downloads/tpcx-ai-v2.0.0 3     # x86 Linux with Docker only
 
-# 2) 이미지 빌드(처음 한 번, 약 15분)와 클러스터 시작
+# 2) build the image (first time, about 15 minutes) and start the cluster
 docker compose build
 docker compose up -d
 
-# 3) HDFS에 적재
+# 3) load into HDFS (2-3 minutes for SF1)
 docker compose exec client docker/load_hdfs.sh 1
 
-# 4) 실행 (shared, separate 두 번. 키트 버전 모델)
-docker compose exec client docker/run_cluster.sh 1            # [SF] [executors] [cores] [memory] [반복 번호]
+# 4) run (shared, then separate; kit model libraries)
+docker compose exec client docker/run_cluster.sh 1 2 3 4g    # [SF] [executors] [cores] [memory] [repeat]
 ```
 
-- **데이터 생성 주의**: `docker/gen_data.sh`는 PDGF를 amd64 + Java 8 컨테이너에서 돌린다. Apple Silicon Mac에서는 이 에뮬레이션에서
-  PDGF가 초기화 단계에 멈췄다. M2의 SF1 데이터는 x86 Linux + Java 8에서 3절 명령(SF=1)으로 만들어 `data/sf1/`에 복사한 것이다.
-  SF3·SF10도 x86 Linux(학교 서버, 클라우드 VM 등)에서 만든다. 시드와 채점 데이터 규칙은 3절 표를 따른다.
+- `run_cluster.sh` arguments: SF, executors, cores per executor, memory per executor, optional repeat number. A rerun
+  with the same settings stops with `already exists`; give a repeat number, e.g. `docker/run_cluster.sh 1 2 3 4g 2`
+  -> `..._r2_kit_shared`.
+- SF1 (shared + separate) took about 12 minutes on a MacBook Pro (M4 Pro). Keep the laptop open while it runs.
+- Results appear in `runs/sf1_yarn_e2c3_kit_shared/` and `runs/sf1_yarn_e2c3_kit_separate/` in the same format as
+  local mode (the folder is shared with the host), followed by a comparison of the two runs. If the scores match
+  `results/` (MSLE 4.01, accuracy 0.693), the environment is set up correctly.
+- Web UIs: HDFS http://localhost:9870 (DataNodes, block locations), YARN http://localhost:8088 (applications,
+  executor placement), Spark http://localhost:4040 (stages and shuffle while running).
+- YARN resources per worker: `docker/hadoop-conf/yarn-site.xml` (6 GB, 4 vcores).
+- Stop: `docker compose down` (keeps data); remove everything: `docker compose down -v`.
+- Only Apple Silicon Macs were tested. The image is set up to build on x86 but this was not checked.
+- **Data generation**: `docker/gen_data.sh` runs PDGF in an amd64 + Java 8 container. On Apple Silicon, PDGF hung
+  during initialization under this emulation, so the M2 SF1 data was generated on x86 Linux with Java 8 using the
+  commands above and copied to `data/sf1/`.
 
-- 웹 UI: HDFS http://localhost:9870 (DataNode 2대, 블록 위치), YARN http://localhost:8088 (실행 중인 앱, executor 배치),
-  Spark http://localhost:4040 (실행 중 단계·셔플).
-- 결과는 로컬 모드와 같은 형식으로 `runs/<run_id>/`에 생긴다(호스트 폴더와 공유).
-- 워커당 YARN 자원은 `docker/hadoop-conf/yarn-site.xml`(6GB, 4 vcore).
-- 끄기: `docker compose down`(데이터 유지), 완전히 지우기: `docker compose down -v`.
+### Metastore
 
-### 12.2 메타스토어
+`docker-compose.yml` contains a PostgreSQL container (`metastore-db`) and a setting that uses it
+(`TPCXAI_METASTORE_URL`), but it is left empty because the setup is experimental. The metastore is embedded in the
+client's Spark driver as Derby. Table data is on HDFS, so results are not affected, but removing the client container
+loses the table list and several runs cannot use the metastore at once.
 
-`docker-compose.yml`에는 PostgreSQL 컨테이너(`metastore-db`)와 이를 쓰는 설정(`TPCXAI_METASTORE_URL`)이 있지만
-아직 실험 단계라 비워 두었다. 현재 실행은 메타스토어를 client의 Spark 드라이버 안에 Derby로 내장한다.
-테이블 데이터는 HDFS에 있으므로 결과에는 영향이 없지만, client 컨테이너를 지우면 테이블 목록이 사라지고 여러 실행이
-메타스토어를 동시에 쓸 수 없다. PostgreSQL 분리는 향후 과제다.
+### SF1 cluster results
 
-### 12.3 SF1 클러스터 결과 (executor 2 × 3코어 4GB, 키트 버전 모델, 각 1회)
+2 executors × 3 cores × 4 GB, kit model libraries, one run each.
 
-| 단계 (초) | separate | shared |
+| Stage (s) | separate | shared |
 | --- | --- | --- |
-| 적재 | 0 (clean 테이블 재사용) | 30 |
-| 조인 저장 | (집계 안에 포함) | 16 |
-| UC03 집계 + 학습 | 13 | 10 |
-| UC08 특성 만들기 | 43 | 53 |
-| UC08 학습 | 212 | 221 |
-| 예측 + 채점 | 24 | 24 |
-| 작업 시간 (검증 제외) | 292 | 354 |
-| 전체 (검증 34초 / 17초, Spark 시작 등 포함) | 332 | 377 |
+| Loading | 0 (clean tables reused) | 30 |
+| Join and store | (inside aggregation) | 16 |
+| UC03 aggregation + training | 13 | 10 |
+| UC08 features | 43 | 53 |
+| UC08 training | 212 | 221 |
+| Prediction + scoring | 24 | 24 |
+| Work time (validation excluded) | 292 | 354 |
+| Total (validation 34 s / 17 s, Spark start-up and so on included) | 332 | 377 |
 
-- 전처리 합계(9절 기준)는 separate 52초, shared 73초로 SF1에서는 조인 결과를 저장·재사용하는 이득이 없다.
-- UC08 학습이 작업 시간의 약 60~70%다(separate 73%, shared 63%). Spark 밖 단일 프로세스라 executor를 늘려도 줄지 않을 것으로 예상되며, M3에서 확인한다.
-
-## 13. M3 인수인계
-
-### 13.1 받을 것
-
-| 무엇 | 어디서 |
-| --- | --- |
-| 코드, 실행 스크립트 | 이 저장소의 `M2/` |
-| M2 실행 기록 (SF1 7건의 `metrics.json`, `stages.csv`, `validation.json`, 클러스터 로그) | `M2/results/` (표는 `results/README.md`) |
-| SF1 데이터 `sf1_data.tar.gz` (260MB, 풀면 931MB) | 팀 드라이브. TPC 라이선스 대상이라 저장소에 없고 외부 공유 금지 |
-| M2 보고서 | 팀 드라이브 |
-
-데이터는 `M2/` 폴더에서 푼다. `data/sf1/{training,serving,scoring}`이 생긴다.
-
-```bash
-cd M2
-tar -xzf sf1_data.tar.gz
-shasum -a 256 sf1_data.tar.gz   # 51366aeabf4ffeb4b57d30099c1ea14edc1d804a13cb8971879c9302d6e3c3aa
-```
-
-### 13.2 처음 실행 (Docker를 처음 써도 되는 순서)
-
-1. Docker Desktop을 설치하고 Settings > Resources에서 메모리를 **16GB 이상**으로 올린다. 기본값으로는 UC08 학습 중에 종료된다.
-2. 아래 명령을 모두 `M2/` 폴더 안에서 실행한다.
-
-```bash
-docker compose build                                         # 처음 한 번, 약 15분
-docker compose up -d                                         # 클러스터 시작
-docker compose exec client docker/load_hdfs.sh 1             # SF1을 HDFS에 적재, 2~3분
-docker compose exec client docker/run_cluster.sh 1 2 3 4g    # shared, separate 순서로 실행
-```
-
-- `run_cluster.sh` 인자: SF, executor 수, executor당 코어, executor당 메모리, (선택) 반복 번호.
-- SF1 전체(shared + separate)는 MacBook Pro M4 Pro에서 약 12분 걸렸다. 실행 중에는 노트북을 닫지 않는다.
-- 진행 확인: YARN http://localhost:8088, HDFS http://localhost:9870.
-- 결과는 `runs/sf1_yarn_e2c3_kit_shared/`, `runs/sf1_yarn_e2c3_kit_separate/`에 생기고, 마지막에 두 실행의 비교가 출력된다.
-  `M2/results/`의 같은 이름 폴더와 점수(MSLE 4.01, accuracy 0.693)가 같으면 환경이 맞게 잡힌 것이다.
-- 같은 설정으로 다시 돌리면 `already exists`로 멈춘다. 반복 번호를 준다: `docker/run_cluster.sh 1 2 3 4g 2` → `..._r2_kit_shared`.
-- 끄기: `docker compose down`(데이터 유지), 전부 지우기: `docker compose down -v`.
-- 실제로 돌려 본 환경은 Apple Silicon Mac뿐이다. 이미지는 x86에서도 빌드되도록 되어 있지만 확인하지 못했다.
-
-### 13.3 측정할 때 주의할 점
-
-- **모델 라이브러리는 키트 버전으로 고정한다.** `run_cluster.sh`가 `/opt/kitenv`를 쓴다. 최신 버전에서는 UC08 accuracy가 0.567로 기준에 못 미친다(이 README 11절, 보고서 7.1절).
-- **M2의 shared/separate 비교는 조건이 같지 않다.** shared가 먼저, 적재부터 새로 하면서 돌았고 각 1회다. M3에서는 적재와 캐시 조건을 맞추고 반복 측정한다.
-- **비교할 측정은 같은 기계 한 대에서, 같은 조건으로 한다.** 같은 실행이 x86 2코어에서는 1,181초, Mac 클러스터에서는 292초였다.
-  여러 기계를 쓸 수밖에 없으면 같은 기계에서 잰 값끼리만 비교한다. Docker 메모리 설정, 전원 연결, 다른 프로그램 실행 여부도 맞춘다.
-  코드 확인이나 디버깅은 아무 기계에서 해도 된다.
-- **플랫폼을 섞어 비교하지 않는다.** 같은 키트 버전이어도 UC03 예측이 arm64와 x86에서 다르다(MSLE 4.01 / 3.95).
-- **UC08 학습은 Spark 밖 단일 프로세스다.** 작업 시간의 63~73%이고 executor를 늘려도 줄지 않을 것으로 예상된다. Spark가 종료된 뒤에 도는 것은 UC08 학습·예측뿐이고, UC03 모델은 Spark가 떠 있는 동안 별도 프로세스로 돈다.
-- **메모리**: 워커당 YARN 6GB, Docker 16GB 기준이다. SF10은 이 구성에서 메모리가 모자랄 수 있으니 한 번 돌려 보고 정한다.
-- **메타스토어(Derby)는 동시에 한 실행만** 쓸 수 있다. 측정은 한 번에 하나씩 한다(이 README 10절).
-- **예측 일치 판정**: `tools/compare_runs.py`는 UC08 클래스가 완전히 같고 UC03 예측값의 최대 절대 차이가 1e-6 미만이면 `same`으로 표시한다.
-  한쪽에 파일이 없으면 그 파일은 건너뛴다. M2의 두 클러스터 실행은 네 파일 모두 차이가 0이었다.
-
-### 13.4 M3에서 할 일
-
-- SF3·SF10으로 데이터 확장, executor 수 변경, separate vs shared를 각 3회 반복 측정
-- 로컬 모드를 단일 프로세스 기준선으로 같이 측정
-- Docker 클러스터는 Mac 한 대의 자원을 나눠 쓰므로, 워커 확장 결과는 이 한계와 함께 해석
+- Preprocessing totals were 52 s (separate) and 73 s (shared), so storing and reusing the join result did not pay
+  off at SF1. The comparison was not under equal conditions: shared ran first and loaded the data from scratch, and
+  each mode ran once. M3 repeats it with equal loading and cache conditions.
+- UC08 training is about 60–70% of work time (separate 73%, shared 63%). It runs in a single process outside Spark;
+  M3 measures how it behaves with more executors and more data.
