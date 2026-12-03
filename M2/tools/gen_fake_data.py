@@ -1,4 +1,4 @@
-"""Fake data in the TPCx-AI kit's folder layout, for development without PDGF (Part B1).
+"""Fake data in the TPCx-AI kit's folder layout, for development without PDGF.
 
 Writes <out>/training, <out>/serving, <out>/scoring with the kit's file names and headers
 (data-gen/config/tpcxai-generation.xml):

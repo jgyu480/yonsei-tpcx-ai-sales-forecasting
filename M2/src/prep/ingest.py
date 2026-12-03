@@ -1,9 +1,9 @@
-"""Raw -> clean layer (Part A3; M1 2.3, 5.1).
+"""Raw -> clean layer.
 
 raw    : external Hive tables over the generated CSV files (no copy, all columns string)
 clean  : typed Parquet Hive tables; rows with missing required values or duplicate keys removed
 labels : order_id -> trip_type (training order.csv, scoring order_labels.csv) and the UC03
-         scoring truth (store_dept_labels.csv), kept apart from model inputs (M1 4.1)
+         scoring truth (store_dept_labels.csv), kept apart from model inputs
 """
 import json
 from pathlib import Path
@@ -117,7 +117,7 @@ def _ingest_table(spark, cfg, rec, split, table, pipeline):
     rec.check(f"{p}.rows_dropped_incomplete", stats["rows_raw"] - stats["rows_complete"])
     if table in TABLE_KEYS:
         rec.check(f"{p}.duplicate_keys_removed", stats["rows_complete"] - n_clean, expected=0,
-                  note="duplicate keys would multiply joined rows (M1 5.1)")
+                  note="duplicate keys would multiply joined rows")
     rec.check(f"{p}.rows_clean", n_clean)
     if table == "lineitem":
         rec.check(f"{p}.price_negative", stats["price_negative"], expected=0)

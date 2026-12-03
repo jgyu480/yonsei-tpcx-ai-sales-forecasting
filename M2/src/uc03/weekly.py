@@ -1,4 +1,4 @@
-"""UC03 weekly sales (Part A5; M1 2.2, 2.3, 3.1).
+"""UC03 weekly sales.
 
 sales = quantity * price, summed per (store, department, week).
 week  = ISO week (Mon..Sun); its Friday is the week's date, as in the kit's UseCase03.pre_process
@@ -49,7 +49,7 @@ def _quantiles(df, col):
 
 
 def validate_weekly(rec: RunRecorder, joined: DataFrame, weekly: DataFrame):
-    """Sales reconciliation, gaps, and target distribution (M1 2.3; Tolovski et al. 4.2)."""
+    """Sales reconciliation, gaps, and target distribution (Tolovski et al. 2026)."""
     with rec.stage("check_uc03_weekly", "train", "check"):
         line = joined.groupBy("store", "department").agg(
             F.sum(F.col("quantity") * F.col("price")).alias("a"))
@@ -100,5 +100,5 @@ def validate_weekly(rec: RunRecorder, joined: DataFrame, weekly: DataFrame):
               note="December dates in ISO week 1; the kit assigns them to the wrong year")
     rec.check("uc03.target.line_item_sales_quantiles", q_line)
     rec.check("uc03.target.weekly_sales_quantiles", q_week,
-              note="aggregation changes the target distribution (Tolovski et al. 2026, 3.3)")
+              note="aggregation changes the target distribution (Tolovski et al. 2026)")
     return cmp["last_week"]

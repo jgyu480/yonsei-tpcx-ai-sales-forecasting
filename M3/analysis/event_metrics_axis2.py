@@ -1,4 +1,4 @@
-"""M1 Table 5 engine metrics for the data-scaling runs (run from M3/).
+"""Spark engine metrics for the data-scaling runs (run from M3/).
 
     python3 analysis/event_metrics_axis2.py [resource_scaling/scripts/16_event_metrics.py]
 

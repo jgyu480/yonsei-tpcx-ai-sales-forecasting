@@ -1,7 +1,7 @@
 #!/bin/bash
 # Generate TPCx-AI data for UC03/UC08 with the kit's PDGF, on x86 Linux + Java 8 (no Docker).
 #   M3/datagen/gen_sf.sh <SF>      -> $OUT_ROOT/sf<SF>/{training,serving,scoring}
-# The three PDGF commands are copied unchanged from M2/README.md section 3 (same seeds/options as the
+# The three PDGF commands are copied unchanged from the PDGF commands in M2/README.md (same seeds/options as the
 # kit driver, driver/tpcxai-driver/data_generation.py). Only the paths (J, KIT, R) are filled in here.
 # SF is the PDGF -sf value (integer). Scoring is always -sf 1, seed 1234 + SF.
 # Running this accepts the PDGF license (lib/pdgf/LICENSE.txt), like the kit's first start.
@@ -19,7 +19,7 @@ if [ -d "$R" ] && [ -n "$(ls -A "$R" 2>/dev/null)" ]; then echo "$R is not empty
 echo "kit=$KIT  SF=$SF  -> $R"
 mkdir -p "$R/training" "$R/serving" "$R/scoring"
 
-# --- M2/README.md section 3 (unchanged) ---
+# --- PDGF commands from M2/README.md (unchanged) ---
 cd "$KIT/data-gen"
 O="-l config/tpcxai-schema.xml -l config/tpcxai-generation.xml -ns"
 T="order lineitem product store_dept"

@@ -19,7 +19,7 @@ export COMPOSE_FILE=docker-compose.yml:../M3/docker/compose.m3.yml
 cd "$REPO/M2"
 
 # Steps: "load <SF>" | "warm <SF>" | "run <SF> <REP> <mode1> <mode2>"
-# SF1 -> SF3 -> SF9, protocol v2 repeats r11-r13 (SF10 was not run: see the report, Section 5.3)
+# SF1 -> SF3 -> SF9, protocol v2 repeats r11-r13 (SF10 was not run: its estimated memory exceeded the Docker limit)
 QUEUE=(
   "run 1 11 separate shared"
   "run 1 12 shared separate"

@@ -1,4 +1,4 @@
-"""UC08 order-level features (Part B3; M1 4.1, Table 3), matching UseCase08.pre_process.
+"""UC08 order-level features, matching UseCase08.pre_process.
 
 One row per order_id, columns in the kit's featureColumns order:
   scan_count      = sum(quantity)
@@ -27,7 +27,7 @@ def features_table(cfg: RunConfig, split: str) -> str:
 
 def build_features(joined: DataFrame) -> DataFrame:
     """Single groupBy over order_id with conditional sums (one shuffle, no pivot discovery).
-    The kit runs these aggregations as chained single-threaded pandas steps (Tolovski et al. 3.3)."""
+    The kit runs these aggregations as chained single-threaded pandas steps (Tolovski et al. 2026)."""
     q = F.col("quantity")
     aggs = [F.sum(q).alias("scan_count"), F.sum(F.abs(q)).alias("scan_count_abs"),
             F.min(F.date_format("date", "EEEE")).alias("weekday")]

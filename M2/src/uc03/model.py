@@ -1,4 +1,4 @@
-"""UC03 per-pair forecasting (Part A6; M1 3.2, 3.3), split into train and serve like the kit.
+"""UC03 per-pair forecasting, split into train and serve like the kit.
 
 train : one ExponentialSmoothing(seasonal="add", seasonal_periods=52) per store-department pair,
         fitted in parallel with groupBy().applyInPandas(); fitted models are pickled into the

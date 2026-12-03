@@ -1,4 +1,4 @@
-"""Output file checks for both workloads (Part B6; M1 4.2, 6).
+"""Output file checks for both workloads.
 
 Runs at the end of run.py, or standalone on a finished run:
     python -m src.checks.outputs runs/<run_id>

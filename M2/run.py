@@ -5,7 +5,7 @@
     # or each folder explicitly
     python run.py --train-dir .../training --serve-dir .../serving --score-dir .../scoring --sf 1
 
-Modes (M1 6):
+Modes:
   separate : UC03 and UC08 each join Order-Lineitem-Product themselves (join runs twice)
   shared   : join once per folder, save <sf>_joined.*_lineitem_joined, both workloads read it
 Pipelines (TPCx-AI): train (training folder) -> serve (serving folder) -> score (scoring folder,

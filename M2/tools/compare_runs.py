@@ -1,4 +1,4 @@
-"""Compare finished runs: phase totals, stage times and whether predictions match (M1 6).
+"""Compare finished runs: phase totals, stage times and whether predictions match.
 
     python tools/compare_runs.py runs/<separate_run> runs/<shared_run>
     python tools/compare_runs.py runs/*            # also writes runs/all_stages.csv

@@ -11,7 +11,7 @@ set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 WORK="${WORK:-$HOME/m3work}"
 TARBALL="${TARBALL:-$HERE/../sf1_data.tar.gz}"
-SHA_EXPECTED=51366aeabf4ffeb4b57d30099c1ea14edc1d804a13cb8971879c9302d6e3c3aa   # M2 README, Section 13.1
+SHA_EXPECTED=51366aeabf4ffeb4b57d30099c1ea14edc1d804a13cb8971879c9302d6e3c3aa   # sf1_data.tar.gz published with M2
 SF1_SRC="${SF1_SRC:-}"
 WARM_MEM="${WARM_MEM:-2g}"
 COMMIT=2239421          # M2 code when the experiment was designed (2026-11-17). Every run uses this version.

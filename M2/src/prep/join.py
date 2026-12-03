@@ -1,4 +1,4 @@
-"""Order-Lineitem-Product join (Part A4; M1 2.2, 5.2).
+"""Order-Lineitem-Product join.
 
 Result = one row per line item with the columns in JOINED_COLUMNS. trip_type is never joined.
 """
@@ -47,7 +47,7 @@ def persist_joined(spark, cfg, rec: RunRecorder, split: str) -> DataFrame:
 
 
 def _persist_joined_split(spark, cfg, rec, split):
-    """--split-join-timing: materialise after each join so the two joins are timed apart (M1 5.3).
+    """--split-join-timing: materialise after each join so the two joins are timed apart.
     The extra write adds cost, so do not mix these times with an unsplit shared run."""
     o, li, p = _inputs(spark, cfg, split)
     with rec.stage(f"join_{split}_order_lineitem", split, "preprocess") as st:
@@ -76,7 +76,7 @@ def get_joined(spark, cfg: RunConfig, split: str) -> DataFrame:
 
 
 def validate_join(spark, cfg, rec: RunRecorder, split: str, joined: DataFrame):
-    """Row counts around the joins and unmatched keys (M1 2.2, 2.3)."""
+    """Row counts around the joins and unmatched keys."""
     o, li, p = _inputs(spark, cfg, split)
     with rec.stage(f"check_join_{split}", split, "check"):
         n_li = li.count()

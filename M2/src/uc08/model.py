@@ -1,4 +1,4 @@
-"""UC08 trip-type classifier (Part B4, B5; M1 4.1, 4.2), matching UseCase08.train / serve.
+"""UC08 trip-type classifier, matching UseCase08.train / serve.
 
 - Labels come only from the labels tables, joined by order_id (no leakage into features).
 - Training uses every labelled training order except trip_type 14 (kit: "remove tiny classes").
@@ -73,7 +73,7 @@ def train(cfg: RunConfig, rec: RunRecorder, labelled_files: list[str], out_dir):
     rec.check("uc08.train.xgboost_version", res["xgboost"])
     rec.check("uc08.train.excluded_trip_types", list(cfg.exclude_trip_types))
     rec.check("uc08.labels.after_preprocess", _dist(res["share"]),
-              note="Tolovski et al. 4.2: label shares shift between stages")
+              note="label shares shift between stages (Tolovski et al. 2026)")
     return out_dir
 
 

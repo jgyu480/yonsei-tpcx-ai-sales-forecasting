@@ -17,9 +17,9 @@
     "platform": "Linux-6.18.44-fc-v242-x86_64-with-glibc2.39",
     "code_version": null,
     "config": {
-      "train_dir": "/home/claude/gen/sf1/training",
-      "serve_dir": "/home/claude/gen/sf1/serving",
-      "score_dir": "/home/claude/gen/sf1/scoring",
+      "train_dir": "/home/user/gen/sf1/training",
+      "serve_dir": "/home/user/gen/sf1/serving",
+      "score_dir": "/home/user/gen/sf1/scoring",
       "sf": "1",
       "mode": "shared",
       "workloads": "both",
@@ -29,9 +29,9 @@
       "sep": ",",
       "reingest": true,
       "split_join_timing": false,
-      "runs_dir": "/home/claude/tpcxai-m2/runs",
-      "warehouse_dir": "/home/claude/tpcxai-m2/warehouse",
-      "metastore_dir": "/home/claude/tpcxai-m2/metastore_db",
+      "runs_dir": "/home/user/tpcxai-m2/runs",
+      "warehouse_dir": "/home/user/tpcxai-m2/warehouse",
+      "metastore_dir": "/home/user/tpcxai-m2/metastore_db",
       "run_id": "sf1_kit_shared_w2",
       "default_periods": 52,
       "seasonal_periods": 52,
@@ -40,7 +40,7 @@
         14
       ],
       "xgb_estimators": 100,
-      "model_python": "/home/claude/kitenv/bin/python",
+      "model_python": "/home/user/kitenv/bin/python",
       "seed": 42
     },
     "model_libraries": {

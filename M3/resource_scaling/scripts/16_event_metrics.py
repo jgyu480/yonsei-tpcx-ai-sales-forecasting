@@ -1,4 +1,4 @@
-"""Extract M1 Table 5 resource metrics from Spark event logs and validation files.
+"""Extract resource metrics from Spark event logs and validation files.
 
 Run from the project root with the M2 runs directory:
     python3 scripts/16_event_metrics.py --runs <M2>/runs --output results/event_metrics

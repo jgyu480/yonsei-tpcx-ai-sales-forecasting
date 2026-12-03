@@ -5,7 +5,7 @@ repository; this folder holds only the scripts and the generation and validation
 
 ## How it was generated
 
-- `gen_sf.sh <SF>` copies the PDGF command block of [M2/README.md, Section 3](../../M2/README.md) **without changes**
+- `gen_sf.sh <SF>` copies the PDGF command block of [M2/README.md](../../M2/README.md) **without changes**
   and only fills in the paths (`J`, `KIT`, output `R`). Seeds and options match the kit driver
   `driver/tpcxai-driver/data_generation.py` (templates on lines 35, 44 and 54; seeds on lines 93, 105 and 116).
 - Environment: Ubuntu VM (x86, 4 vCPUs, 7.2 GiB), Temurin JDK 8u432, TPCx-AI kit v2.0.0. This is the environment in

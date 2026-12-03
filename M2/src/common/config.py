@@ -28,7 +28,7 @@ LABEL_FILES = {
                           "weekly_sales": "double"},
 }
 
-# Logical unique keys (M1 5.1).
+# Logical unique keys.
 TABLE_KEYS = {
     "order": ["o_order_id"],
     "product": ["p_product_id"],
@@ -128,7 +128,7 @@ class RunConfig:
         return "sf" + str(self.sf).replace(".", "_")
 
     def db(self, layer: str) -> str:
-        """Hive database per data layer, e.g. sf1_clean (M1 Table 4)."""
+        """Hive database per data layer, e.g. sf1_clean."""
         return f"{self.db_prefix}_{layer}"
 
     def split_dir(self, split: str) -> str | None:

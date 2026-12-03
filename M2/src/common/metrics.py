@@ -1,4 +1,4 @@
-"""Stage timer and validation log written to runs/<run_id>/ (M1 5.3, 6).
+"""Stage timer and validation log written to runs/<run_id>/.
 
 Every stage carries
   pipeline : train | serve | score        (TPCx-AI training / serving / scoring)
